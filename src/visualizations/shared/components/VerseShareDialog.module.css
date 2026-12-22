@@ -1,0 +1,220 @@
+/* The card, and the ways of sending it. On a phone the dialog meets the bottom edge, where a
+   thumb already is; on a desktop it floats. Both show the picture first, at the proportions it
+   will actually arrive in, because the preview is the only promise the dialog makes. */
+.dialog {
+  margin: auto;
+  padding: 0;
+  inline-size: min(24rem, calc(100vw - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  /* The sheet is taller than a phone held sideways. Without a scroll container every action in
+     it sits below the fold, reachable by neither finger nor pointer — only Escape. `auto`, as
+     the install guide has always had. */
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 0.875rem;
+  background: var(--color-surface);
+  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.45);
+  color: var(--color-text);
+  opacity: 0;
+  translate: 0 0.75rem;
+  transition:
+    opacity 0.2s ease,
+    translate 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.dialog[open] {
+  opacity: 1;
+  translate: none;
+}
+
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0);
+  transition: background-color 0.2s ease;
+}
+
+.dialog[open]::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+@starting-style {
+  .dialog[open]::backdrop {
+    background: rgb(0 0 0 / 0);
+  }
+}
+
+/* On a phone it is a sheet: full width, anchored to the bottom, clear of the home indicator.
+   Browsers cap a modal dialog a little short of the screen's width in their own stylesheet, which
+   outranks `inline-size`: without lifting that cap, the sheet stopped 18px short of each edge,
+   with no side borders to say where it ended. */
+@media (max-width: 30rem) {
+  .dialog {
+    margin: auto auto 0;
+    inline-size: 100vw;
+    max-inline-size: none;
+    max-block-size: calc(100dvh - 3rem);
+    border-width: 1px 0 0;
+    border-radius: 0.875rem 0.875rem 0 0;
+  }
+
+  .sheet {
+    padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: calc(var(--radius) - 2px);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.close:hover,
+.close:focus-visible {
+  color: var(--color-text);
+}
+
+/* The preview holds the card's own proportions whether or not it has arrived, so that nothing
+   below it moves when it does. */
+.preview {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #0d0d0d;
+}
+
+.card {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.placeholder {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* The pairs, one above the other and as close together as the buttons inside them, so that the
+   whole set reads as one block under the card. */
+.actions {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Two buttons for one kind of thing: keeping the picture, or copying something to paste. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 2.5rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: calc(var(--radius) - 2px);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.875rem;
+  /* A button centres a label that wraps and a link does not, so Save image and the others broke
+     their second lines differently side by side. Said once here, they all match. */
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* A label that changes for a moment ("Copied") without changing its button's size: both wordings
+   share one cell and only one is seen, so the button is as big as the longer of the two either
+   way. Where one of them wraps onto a second line and the other does not — "Копіювати
+   посилання" and "Скопійовано" — the whole sheet used to jump when the label changed. */
+.steadyLabel {
+  display: grid;
+}
+
+.steadyLabel > * {
+  grid-area: 1 / 1;
+}
+
+.unseen {
+  visibility: hidden;
+}
+
+.action:hover,
+.action:focus-visible {
+  border-color: var(--color-text-muted);
+}
+
+/* A pair missing a member (no Share where the browser refuses files) would otherwise leave one
+   button in half a row, which reads as a missing button rather than a deliberate one. It takes
+   the whole row instead. */
+.pair > .action:only-child {
+  grid-column: 1 / -1;
+}
+
+/* Share leads the first pair, filled: on a phone it is the one that matters, and the rest are
+   what somebody reaches for when it was not what they wanted. */
+.primary {
+  border-color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+  font-weight: 500;
+}
+
+/* Says that something was copied, for a reader who cannot see the button's label change. */
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

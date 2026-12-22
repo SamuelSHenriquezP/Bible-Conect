@@ -1,0 +1,255 @@
+.page {
+  display: grid;
+  /* The column is the window and no wider. Without the cap, a header that cannot shrink any
+     further (below about 350px it cannot) widens the whole grid, and the visualization and the
+     footer are laid out to that width and then clipped — the footer's credit losing its end off
+     the right of the screen. Capped, only the header itself overflows, which is the one part
+     that genuinely does not fit. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  block-size: 100%;
+  overflow: hidden;
+  background: var(--color-background);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.masthead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+/* Below this the busiest view's controls no longer fit beside the site's name, so every view puts
+   them on a second row, below the name and the view switch: the header keeps one height whichever
+   view is shown, and switching views never moves the content.
+   80rem is where the English layout needs it. A longer language needs the second row sooner —
+   Portuguese overran 80rem by about 45px — but that is the longer language's cost to pay, not
+   English's: widening the threshold for everyone gave English a two-row header between 1280px
+   and 1376px, which is where a 1366×768 laptop and most half-screen windows sit. So the wider
+   threshold is scoped by `lang`, which `main.tsx` sets before the first paint. */
+@media (max-width: 79.99rem) {
+  .masthead {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+}
+
+/* Portuguese and Ukrainian, where the same controls are about 45px wider and the header stops
+   fitting on one row inside this band. Keyed on the language because the width depends on the
+   words, and this and the `.search` rule in controls.module.css are the only two places in the
+   app that are.
+
+   Only those two, although German, Italian and Spanish were added afterwards and Italian's name
+   for the site is the longest of the six: a long name is not the same as a header that does not
+   fit, and none of the three needs the second row here. Which language belongs in this list is
+   therefore not a thing to reason about from the words — it is measured.
+   `tests/e2e/responsive.spec.ts` checks the header in every language at three widths inside this
+   band, so a language that does need it fails there rather than shipping a cramped header
+   nobody happens to open at this width. */
+@media (max-width: 85.99rem) {
+  :global(html[lang|='pt']) .masthead,
+  :global(html[lang|='uk']) .masthead {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+}
+
+.controls {
+  display: flex;
+  flex: 1 1 20rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.body {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-block-size: 0;
+}
+
+.stage {
+  position: relative;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  /* The WebGL/Canvas stage uses a warm graphite surface (#161412) in both themes,
+     so its floating legend, stats and tooltips always use warm light ink for crisp contrast. */
+  background: #161412;
+  --color-background: #161412;
+  --color-surface: #201d1a;
+  --color-surface-muted: #26221e;
+  --color-text: #eae4dc;
+  --color-text-muted: #a69e94;
+  --color-border: rgba(234, 228, 220, 0.14);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(26rem, 42vw);
+  min-block-size: 0;
+  border-inline-start: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.sheetHandle,
+.sheetSpace,
+.sheetScrim {
+  display: none;
+}
+
+.footer {
+  border-block-start: 1px solid var(--color-border);
+  padding-block: var(--space-1);
+}
+
+@media (max-width: 47.99rem) {
+  .page {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .header,
+  .footer {
+    display: none;
+  }
+
+  .masthead {
+    gap: var(--space-2);
+  }
+
+  /* The controls join the header's own wrapping, so they share the second row. */
+  .controls {
+    display: contents;
+  }
+
+  /* Phones: the details panel is a bottom sheet (see use-bottom-sheet.ts). The layout keeps room
+     for it collapsed, so the visualization lays itself out above it instead of hiding behind it;
+     expanded, it slides over the visualization, which stays as it is (no re-layout while it
+     moves). The sheet is always its expanded height; collapsing slides most of it out of view. */
+  .body {
+    /* Collapsed height; the visualization still showing above the expanded sheet. */
+    --sheet-peek: 42dvh;
+    --sheet-gap: 2.5rem;
+    /* iOS's sheet spring, approximated. */
+    --sheet-motion: 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    overflow: clip;
+  }
+
+  /* Its content can't rise over the sheet or the scrim. */
+  .stage {
+    isolation: isolate;
+  }
+
+  .sheetSpace {
+    display: block;
+    block-size: var(--sheet-peek);
+  }
+
+  .sheetScrim {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: rgb(0 0 0 / 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--sheet-motion);
+  }
+
+  .body[data-sheet='expanded'] .sheetScrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .panel {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 2;
+    inline-size: auto;
+    block-size: calc(100% - var(--sheet-gap));
+    padding-block-end: calc(68px + env(safe-area-inset-bottom, 0px));
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--color-border);
+    border-radius: 0.875rem 0.875rem 0 0;
+    /* Fills in below the sheet when it's stretched past its top. */
+    box-shadow: 0 3rem 0 var(--color-surface);
+    transform: translateY(calc(100% - var(--sheet-peek)));
+    transition: transform var(--sheet-motion);
+  }
+
+  /* Opening: it slides up from below. */
+  @starting-style {
+    .panel {
+      transform: translateY(100%);
+    }
+  }
+
+  .body[data-sheet='expanded'] .panel {
+    transform: none;
+  }
+
+  .body[data-sheet-closing] .panel {
+    transform: translateY(100%);
+  }
+
+  .body[data-sheet-closing] .sheetScrim {
+    opacity: 0;
+  }
+
+  /* While a finger moves it, the sheet follows the finger, not a transition. */
+  .body[data-sheet-dragging] .panel,
+  .body[data-sheet-dragging] .sheetScrim {
+    transition: none;
+  }
+
+  .sheetHandle {
+    display: block;
+    flex: none;
+    inline-size: 100%;
+    padding: var(--space-3) 0;
+    touch-action: none;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .sheetHandle::before {
+    display: block;
+    inline-size: 2.5rem;
+    block-size: 0.25rem;
+    margin-inline: auto;
+    border-radius: 999px;
+    background: var(--color-border);
+    content: '';
+    transition: background-color 0.2s;
+  }
+
+  /* The grabber brightens while held. */
+  .body[data-sheet-dragging] .sheetHandle::before,
+  .sheetHandle:active::before {
+    background: var(--color-text-muted);
+  }
+}
+
+@media (max-width: 47.99rem) and (prefers-reduced-motion: reduce) {
+  .panel,
+  .sheetScrim {
+    transition: none;
+  }
+}

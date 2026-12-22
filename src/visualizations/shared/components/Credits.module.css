@@ -1,0 +1,20 @@
+/* Phones keep the attribution the licences ask for and drop the rest. What is background and
+   what is a condition depends on the text being read: a public-domain one is a courtesy and goes,
+   a CC BY one names its licence on every copy and stays. The room this frees is what keeps the
+   footer on one line on a 320px phone, so only what may go, goes. */
+@media (max-width: 47.99rem) {
+  .detail,
+  .text[data-optional='true'] {
+    display: none;
+  }
+}
+
+/* The background only appears where the footer still fits on one line with it. The whole line
+   measures about 80rem here; it waits for 92rem, because a font is not the same width everywhere
+   (the system stack is wider on a Mac than on the Linux box this was measured on) and the line
+   breaking is the one thing that must not happen. */
+@media (max-width: 91.99rem) {
+  .wide {
+    display: none;
+  }
+}

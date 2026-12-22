@@ -1,0 +1,85 @@
+.stats {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-end: var(--space-3);
+  z-index: 1;
+  display: grid;
+  /* One column, and a column that cannot outgrow the corner it sits in. `grid` gives an auto
+     column the width of its widest item's min-content, and `.hint` is `nowrap`, so its
+     min-content *is* its whole length — the column grew past the container and carried the
+     right-aligned numbers off the screen with it. German, Spanish and Ukrainian all ran off
+     the right edge of a phone this way while English, whose hint is shorter, fitted. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  justify-items: end;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  text-align: end;
+  pointer-events: none;
+  /* A soft halo in the background's color keeps it readable over dense arcs. */
+  text-shadow:
+    0 0 3px var(--color-background),
+    0 0 8px var(--color-background);
+}
+
+.stats strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+/* Words and gesture icons, as in the arcs' tooltip. */
+.hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-block-start: var(--space-1);
+  white-space: nowrap;
+}
+
+/* An icon and the words that belong to it stay together; the groups wrap between themselves. */
+.hint > * {
+  flex: 0 0 auto;
+}
+
+.touchHint {
+  display: none;
+}
+
+/* A touch screen: its own gestures, and shown on phones too. */
+@media (hover: none) and (pointer: coarse) {
+  .pointerHint {
+    display: none;
+  }
+
+  .touchHint {
+    display: flex;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .stats {
+    /* Bounded on both sides rather than hung from the right: the line is as long as its
+       language makes it, and a longer one has to wrap inside the corner instead of running off
+       the edge. The start clears the legend's icon button. */
+    inset-inline-start: calc(var(--space-3) + 2.75rem);
+    inset-inline-end: var(--space-6);
+    font-size: 0.6875rem;
+  }
+
+  .secondary,
+  .pointerHint {
+    display: none;
+  }
+
+  .hint {
+    margin-block-start: 0;
+    /* A phone is too narrow to promise one line in every language. The groups keep their own
+       words beside their own icon (`.hint > *` above) and wrap between each other instead of
+       running off the edge. */
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    white-space: normal;
+  }
+}

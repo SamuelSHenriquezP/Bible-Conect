@@ -1,0 +1,587 @@
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.heading {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.title {
+  margin: 2px 0 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.iconButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .iconButton {
+    min-inline-size: 2.5rem;
+    block-size: 2.5rem;
+  }
+}
+
+.iconButton:hover:not(:disabled),
+.iconButton:focus-visible {
+  color: var(--color-text);
+}
+
+.iconButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.scroll {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  /* The height of a section's band. The expanded word sticks directly below one, so both the
+     band and that offset are measured from here. */
+  --band-height: 2.375rem;
+
+  padding: var(--space-3) var(--space-4) var(--space-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Translations the app cannot include, on another site. A block of their own under the app's own
+   actions, because they leave the app and should not pass for part of it: the site's name on one
+   line, as a heading, and the translations on the next, the same at every width and in every
+   language. */
+.elsewhere {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.elsewhereLabel {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+/* They fit on one line at any phone width at the usual text size. With the text enlarged — a
+   setting many readers rely on — they would not, and a line that cannot break pushes the whole
+   panel sideways, so they wrap instead. */
+.elsewhereLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.elsewhereLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-block-size: 1.75rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.elsewhereLink:hover,
+.elsewhereLink:focus-visible {
+  border-color: var(--color-text-muted);
+}
+
+.elsewhereLink:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* On a touch screen, 32px: a comfortable tap, well over the 24px minimum. Short of the 40px button
+   above them on purpose, because on a phone every pixel this block takes pushes the
+   cross-references further down the half-open sheet. */
+@media (pointer: coarse) {
+  .elsewhereLink {
+    min-block-size: 2rem;
+  }
+}
+
+/* Scripture is set in a narrow column and German compounds it without limit:
+   `hundertsiebenundfünfzigtausend` is thirty characters with nowhere to break, and the
+   Lutherbibel has 210 runs of twenty or more against the KJV's none. At 320px that is wider
+   than the column, and the default is to let it stick out rather than break it, which pushes
+   the panel sideways. Breaking inside a word is the lesser evil, and only ever happens to a
+   word that could not fit a line of its own. */
+.verseText {
+  margin: 0;
+  overflow-wrap: break-word;
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.sectionTitle {
+  margin: 0 0 var(--space-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sectionTitle span {
+  color: var(--color-text-muted);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.sectionIcon {
+  margin-inline-end: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.key {
+  flex: none;
+  inline-size: 0.75rem;
+  block-size: 0.1875rem;
+  border-radius: 999px;
+}
+
+/* A quiet, set-apart summary, so the connections below stay the focus. */
+
+/* The genres' shares of the links, in their colors. */
+.strip {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  block-size: 0.375rem;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.strip > span {
+  min-inline-size: 2px;
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-text-muted);
+  transition: rotate 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.breakdown {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  padding-block-end: var(--space-2);
+  font-size: 0.8125rem;
+}
+
+.bar {
+  block-size: 0.375rem;
+  border-radius: 999px;
+}
+
+.count {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.group {
+  display: grid;
+  gap: 2px;
+  margin-block-end: var(--space-3);
+}
+
+.groupHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.item {
+  display: grid;
+  gap: 1px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+
+.item:hover,
+.item:focus-visible {
+  background: var(--color-surface-muted);
+}
+
+/* A verse or passage that can be copied: its copy button shows on hover, top right. */
+.quotable {
+  position: relative;
+}
+
+.quotable .itemRef,
+.quotable .verseText {
+  padding-inline-end: 2rem;
+}
+
+/* On the reference's line, clear of the verse text below. Share is the same object in the same
+   place as copy, so it is the same rule: one reveal to learn, and one to maintain. */
+.copy,
+.share {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    color 0.15s;
+}
+
+.quotable:hover .copy,
+.quotable:hover .share,
+.copy:focus-visible,
+.share:focus-visible,
+.copy[data-copied='true'] {
+  opacity: 1;
+}
+
+.copy:hover,
+.share:hover,
+.copy[data-copied='true'] {
+  color: var(--color-text);
+}
+
+/* No hover on touch screens: always there, but quiet. */
+@media (hover: none) {
+  .copy,
+  .share {
+    border-color: transparent;
+    background: none;
+    opacity: 0.7;
+  }
+}
+
+.itemRef {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  align-items: baseline;
+  font-size: 0.875rem;
+}
+
+.itemRef strong {
+  font-weight: 600;
+}
+
+/* Verses in full: a cut-off verse loses the context that makes the link make sense. */
+.snippet {
+  overflow-wrap: break-word;
+  color: var(--color-text-muted);
+  font-family: var(--font-serif);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* Verse numbers inside a passage, as in a printed Bible. */
+.verseMark {
+  margin-inline-end: 0.2em;
+  font-family: var(--font-sans);
+  font-size: 0.65em;
+  font-variant-numeric: tabular-nums;
+  vertical-align: super;
+  line-height: 0;
+}
+
+.moreVerses {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-self: start;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.verseRow {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) max-content;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+
+.verseRow:hover,
+.verseRow:focus-visible {
+  background: var(--color-surface-muted);
+}
+
+.verseNumber {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* The dictionary words of a verse. The form leads, how it sounds and what it means follow, and
+   the number says how many verses in the whole Bible share it. */
+.word .itemRef {
+  inline-size: 100%;
+}
+
+.word strong {
+  font-size: 1.0625em;
+}
+
+.wordSound {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-style: italic;
+}
+
+.word .count {
+  margin-inline-start: auto;
+  font-size: 0.8125rem;
+}
+
+.word .chevron {
+  flex: none;
+  color: var(--color-text-muted);
+  transition: rotate 0.15s;
+}
+
+.word[aria-expanded='true'] .chevron {
+  rotate: 180deg;
+}
+
+/* While a word is open, it stays just below its section's band, so a reader scrolling its
+   verses can see both which section this is and whose verses these are. It is sticky inside its
+   own group, so it gives way as the next word arrives rather than piling up. The band's offset
+   is measured from the scrollport, which starts a padding's width below the panel's top edge. */
+.word[aria-expanded='true'] {
+  position: sticky;
+  inset-block-start: calc(var(--band-height) - var(--space-3));
+  z-index: 1;
+  background: var(--color-surface);
+}
+
+/* Its verses hang under it, indented the way a list under a heading would be. */
+.wordVerse {
+  padding-inline-start: var(--space-4);
+  border-inline-start: 1px solid var(--color-border);
+  border-radius: 0;
+  margin-inline-start: var(--space-2);
+}
+
+.wordVerse[aria-current='true'] {
+  border-inline-start-color: var(--color-accent);
+}
+
+/* The credit sits with the data it belongs to rather than in the footer, which has no room for
+   it and is not where these words are read. */
+.credit {
+  margin: var(--space-1) 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word .chevron {
+    transition: none;
+  }
+}
+
+/* A section of the panel. Its heading is a band the width of the panel that stays at the top
+   while the section's own content scrolls under it, so the answer to "what am I looking at" is
+   always on screen — and a band is heavy enough that the switch from one section to the next
+   cannot be scrolled past unnoticed, which a line of small capitals was not. */
+.section {
+  display: grid;
+  gap: var(--space-2);
+  /* A grid item will not shrink below its content unless told to, and the band below is wider
+     than this section on purpose. Without this the track grows to fit it and the whole panel
+     scrolls sideways — which is what a longer language does to it. */
+  min-inline-size: 0;
+}
+
+.sectionHeader {
+  position: sticky;
+  /* Same reason, one level down: the band may be wider than the section and still must not set
+     the panel's width. What does not fit is ellipsised, by `.sectionNote`. */
+  min-inline-size: 0;
+  /* The panel's own top padding sits above the scrollport, so the band is pulled up by exactly
+     that much: nothing shows in the gap as content passes beneath it. */
+  inset-block-start: calc(var(--space-3) * -1);
+  z-index: 2;
+  margin: 0 calc(var(--space-4) * -1);
+}
+
+.sectionToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  inline-size: 100%;
+  min-block-size: var(--band-height);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-block: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+
+.sectionToggle:hover {
+  background: var(--color-border);
+}
+
+.sectionToggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.sectionName {
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sectionToggle[aria-expanded='true'] .chevron {
+  rotate: 180deg;
+}
+
+/* Matches the name beside it: the number is a label, not a figure to read. */
+.sectionToggle .count {
+  flex: none;
+  font-size: 0.75rem;
+}
+
+/* The sentence that says what the section holds gives way first when the panel is narrow. */
+.sectionNote {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sectionBody[hidden] {
+  display: none;
+}
+
+/* Beneath a band this heavy, a book's name is a label rather than a heading. */
+.sectionBody .groupHeader {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+/* Touch: a band is a target like any other. */
+@media (pointer: coarse) {
+  .scroll {
+    --band-height: 2.75rem;
+  }
+}
+
+/* The narrowest phones: the band's name, count and chevron need the whole width, so the sentence
+   explaining the section goes. The name alone still says which section this is, which is the
+   point of the band. */
+@media (max-width: 22.49rem) {
+  .sectionNote {
+    display: none;
+  }
+}

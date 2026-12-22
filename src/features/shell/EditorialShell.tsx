@@ -1,0 +1,643 @@
+import { useCallback, useEffect, useMemo, useRef, useState, use } from 'react';
+import { formatPassage, parsePassageOsisId, toPassageOsisId, type Passage } from '../../core/bible/passage.ts';
+import { esBooks } from '../../i18n/books/es.ts';
+import { setActiveLocale } from '../../i18n/locale-choice.ts';
+import {
+  originalWordsIfLoaded,
+  originalWordsLoader,
+  translationLoader,
+  type VizCore,
+} from '../../visualizations/shared/viz-data.ts';
+import type { OriginalWordsDataset } from '../../words/load-original-words.ts';
+import { VOTE_THRESHOLDS } from '../../visualizations/shared/link-filter.ts';
+import { Explorer } from '../../app/Explorer.tsx';
+import {
+  readGeminiApiKey,
+  readGeminiModel,
+  saveGeminiApiKey,
+  saveGeminiModel,
+  testGeminiConnection,
+} from '../../services/ai/geminiClient.ts';
+import { clearAiCache, getStorageStats } from '../../services/storage/db.ts';
+import type { StorageStats } from '../../services/storage/types.ts';
+import { subscribeExplainConnection } from '../explain/explainBus.ts';
+import { ExplainLinkSheet, type ExplainLinkRequest } from '../explain/ExplainLinkSheet.tsx';
+import { NotesView } from '../notes/NotesView.tsx';
+import { OriginalView } from '../original/OriginalView.tsx';
+import { PassagePicker } from './PassagePicker.tsx';
+import { MAX_FONT_SIZE, MIN_FONT_SIZE, useEditorialSettings } from './theme.ts';
+import styles from './EditorialShell.module.css';
+
+export type AppSection = 'conexiones' | 'original' | 'notas' | 'ajustes';
+
+const SECTION_PARAM = 'section';
+const MOBILE_SLIDER_THRESHOLDS = [50, 20, 10, 4, 1, -Infinity] as const;
+
+function readInitialSection(): AppSection {
+  if (typeof window === 'undefined') {
+    return 'conexiones';
+  }
+  const param = new URL(window.location.href).searchParams.get(SECTION_PARAM);
+  if (param === 'conexiones' || param === 'original' || param === 'notas' || param === 'ajustes') {
+    return param;
+  }
+  return 'conexiones';
+}
+
+function readPassageFromUrl(core: VizCore): Passage {
+  if (typeof window !== 'undefined') {
+    const ref = new URL(window.location.href).searchParams.get('ref');
+    if (ref !== null) {
+      const parsed = parsePassageOsisId(ref, core.versification);
+      if (parsed) {
+        return parsed;
+      }
+    }
+  }
+  const john19 = core.versification.indexOf({ book: 'John', chapter: 19, verse: 30 });
+  return john19 !== undefined ? { kind: 'verse', verse: john19 } : { kind: 'chapter', book: 'John', chapter: 19 };
+}
+
+function isMobileViewport(): boolean {
+  return typeof window !== 'undefined' && window.innerWidth < 768;
+}
+
+/**
+ * Mobile-first editorial shell wrapping the intact cross-reference & arc engine.
+ * Synchronizes `?ref=` across Conexiones and Original without losing scroll or verse context.
+ */
+export function EditorialShell({ core }: { readonly core: VizCore }) {
+  const settings = useEditorialSettings();
+  const [section, setSection] = useState<AppSection>(readInitialSection);
+  const [passage, setPassage] = useState<Passage>(() => readPassageFromUrl(core));
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [headerHidden, setHeaderHidden] = useState(false);
+  const [connectionsMode, setConnectionsMode] = useState<'threads' | 'arcs'>(() =>
+    isMobileViewport() ? 'threads' : 'arcs',
+  );
+  const [minVotes, setMinVotes] = useState<number>(() =>
+    isMobileViewport() ? settings.mobileMinVotes : 4,
+  );
+  const [originalWords, setOriginalWords] = useState<OriginalWordsDataset | null>(() =>
+    originalWordsIfLoaded(),
+  );
+  const [explainRequest, setExplainRequest] = useState<ExplainLinkRequest | null>(null);
+  const [apiKey, setApiKey] = useState<string>(() => readGeminiApiKey());
+  const [geminiModel, setGeminiModel] = useState<string>(() => readGeminiModel());
+  const [testingApi, setTestingApi] = useState(false);
+  const [apiStatus, setApiStatus] = useState<{ readonly ok: boolean; readonly message: string } | null>(null);
+  const [storageStats, setStorageStats] = useState<StorageStats | null>(null);
+  const lastScrollY = useRef(0);
+
+  useEffect(() => {
+    return subscribeExplainConnection((payload) => {
+      setExplainRequest(payload);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (section !== 'ajustes') {
+      return;
+    }
+    void getStorageStats()
+      .then(setStorageStats)
+      .catch(() => undefined);
+  }, [section]);
+
+  useEffect(() => {
+    if (section !== 'original' || originalWords !== null) {
+      return;
+    }
+    let cancelled = false;
+    void originalWordsLoader
+      .load()
+      .then((dataset) => {
+        if (!cancelled) {
+          setOriginalWords(dataset);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [section, originalWords]);
+
+  // Ensure Spanish locale is active for book names and upstream UI controls.
+  useEffect(() => {
+    setActiveLocale('es');
+    document.documentElement.lang = 'es';
+  }, []);
+
+  const rv1909 = use(translationLoader('rv1909').load());
+
+  // Sync URL query params (?ref=, ?section=, ?votes=) and notify upstream Explorer via popstate.
+  const syncUrl = useCallback(
+    (nextPassage: Passage, nextSection: AppSection, nextMode: 'threads' | 'arcs', nextVotes: number) => {
+      if (typeof window === 'undefined') {
+        return;
+      }
+      const url = new URL(window.location.href);
+      url.searchParams.set('ref', toPassageOsisId(nextPassage, core.versification));
+      url.searchParams.set('t', 'rv1909');
+      if (nextSection === 'conexiones') {
+        url.searchParams.delete(SECTION_PARAM);
+      } else {
+        url.searchParams.set(SECTION_PARAM, nextSection);
+      }
+      if (nextVotes === -Infinity) {
+        url.searchParams.set('votes', 'all');
+      } else if (VOTE_THRESHOLDS.includes(nextVotes)) {
+        url.searchParams.set('votes', String(nextVotes));
+      }
+      const base = import.meta.env.BASE_URL;
+      const targetPath = nextMode === 'threads' ? `${base}threads/` : base;
+      const nextHref = `${targetPath}?${url.searchParams.toString().replaceAll('%2C', ',')}`;
+      if (nextHref !== `${window.location.pathname}${window.location.search}`) {
+        window.history.replaceState(null, '', nextHref);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      }
+    },
+    [core.versification],
+  );
+
+  // On first mount on mobile, ensure Threads or high-relevance Arcs + RV1909 are synced.
+  useEffect(() => {
+    syncUrl(passage, section, connectionsMode, minVotes);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Listen to browser navigation or upstream Explorer passage changes to keep `?ref=` synchronized.
+  useEffect(() => {
+    const onPopState = () => {
+      const ref = new URL(window.location.href).searchParams.get('ref');
+      if (ref) {
+        const parsed = parsePassageOsisId(ref, core.versification);
+        if (parsed) {
+          setPassage(parsed);
+        }
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+    };
+  }, [core.versification]);
+
+  const handlePassageChange = (next: Passage) => {
+    setPassage(next);
+    syncUrl(next, section, connectionsMode, minVotes);
+  };
+
+  const handleSectionChange = (next: AppSection) => {
+    setHeaderHidden(false);
+    setSection(next);
+    syncUrl(passage, next, connectionsMode, minVotes);
+  };
+
+  const handleConnectionsMode = (nextMode: 'threads' | 'arcs') => {
+    setConnectionsMode(nextMode);
+    syncUrl(passage, section, nextMode, minVotes);
+  };
+
+  const handleSliderChange = (index: number) => {
+    const threshold = MOBILE_SLIDER_THRESHOLDS[index] ?? 20;
+    setMinVotes(threshold);
+    syncUrl(passage, section, connectionsMode, threshold);
+  };
+
+  const handleScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const currentY = event.currentTarget.scrollTop;
+    const delta = currentY - lastScrollY.current;
+    if (currentY > 64 && delta > 10) {
+      setHeaderHidden(true);
+    } else if (delta < -8 || currentY <= 24) {
+      setHeaderHidden(false);
+    }
+    lastScrollY.current = currentY;
+  };
+
+  const passageLabel = formatPassage(passage, core.versification, esBooks);
+
+  const activeVerseRef = useMemo(() => {
+    if (passage.kind === 'verse') {
+      return core.versification.refAt(passage.verse);
+    }
+    return { book: passage.book, chapter: passage.chapter, verse: 1 };
+  }, [passage, core.versification]);
+
+  const activeVerseIndex = useMemo(
+    () => core.versification.indexOf(activeVerseRef) ?? 0,
+    [activeVerseRef, core.versification],
+  );
+
+  const sliderIndex = Math.max(
+    0,
+    MOBILE_SLIDER_THRESHOLDS.findIndex((v) => v === minVotes),
+  );
+
+  const jumpTarget: AppSection = section === 'original' ? 'conexiones' : 'original';
+
+  return (
+    <div className={styles.shell}>
+      <header className={styles.topBar} data-hidden={headerHidden && section !== 'conexiones'}>
+        <button
+          type="button"
+          className={styles.passageBtn}
+          onClick={() => {
+            setPickerOpen(true);
+          }}
+          aria-label={`Cambiar pasaje actual (${passageLabel})`}
+        >
+          <span>{passageLabel}</span>
+          <svg
+            className={styles.chevron}
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+
+        <nav className={styles.desktopNav} aria-label="Secciones principales">
+          {(
+            [
+              ['conexiones', 'Conexiones'],
+              ['original', 'Original'],
+              ['notas', 'Notas'],
+              ['ajustes', 'Ajustes'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={styles.desktopNavBtn}
+              data-active={section === id}
+              aria-current={section === id ? 'page' : undefined}
+              onClick={() => {
+                handleSectionChange(id);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        <button
+          type="button"
+          className={styles.jumpBtn}
+          onClick={() => {
+            handleSectionChange(jumpTarget);
+          }}
+        >
+          {jumpTarget === 'original' ? 'Original →' : '← Conexiones'}
+        </button>
+      </header>
+
+      <main className={styles.content} data-section={section} onScroll={handleScroll}>
+        {/* Keep Explorer mounted so the WebGL arc engine and 344,799 CSR index never reload */}
+        <div
+          className={styles.connectionsHost}
+          style={{ display: section === 'conexiones' ? 'block' : 'none' }}
+          aria-hidden={section !== 'conexiones'}
+        >
+          <Explorer core={core} />
+
+          <div className={styles.mobileFilterDock} role="region" aria-label="Controles de conexiones">
+            <div className={styles.modeSwitch} role="group" aria-label="Vista de conexiones">
+              <button
+                type="button"
+                className={styles.modeBtn}
+                data-active={connectionsMode === 'threads'}
+                onClick={() => {
+                  handleConnectionsMode('threads');
+                }}
+              >
+                Hilos
+              </button>
+              <button
+                type="button"
+                className={styles.modeBtn}
+                data-active={connectionsMode === 'arcs'}
+                onClick={() => {
+                  handleConnectionsMode('arcs');
+                }}
+              >
+                Arcos
+              </button>
+            </div>
+            <label className={styles.sliderWrap}>
+              <span className={styles.sliderLabel}>
+                {minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)} v.`}
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={MOBILE_SLIDER_THRESHOLDS.length - 1}
+                step={1}
+                value={sliderIndex}
+                onChange={(event) => {
+                  handleSliderChange(Number(event.target.value));
+                }}
+                className={styles.rangeInput}
+                aria-label="Relevancia mínima de conexiones"
+              />
+            </label>
+          </div>
+        </div>
+
+        {section === 'original' && (
+          <OriginalView
+            verseIndex={activeVerseIndex}
+            versification={core.versification}
+            translation={rv1909}
+            stepDataset={originalWords}
+            onSelectVerse={(nextVerse) => {
+              handlePassageChange({ kind: 'verse', verse: nextVerse });
+            }}
+          />
+        )}
+
+        {section === 'notas' && <NotesView />}
+
+        {section === 'ajustes' && (
+          <section className={styles.readingContainer}>
+            <h1 className={styles.chapterTitle}>Ajustes de lectura</h1>
+            <p className={styles.chapterMeta}>
+              Diseño editorial minimalista · Funciona 100% offline tras la primera carga.
+            </p>
+
+            <div className={styles.settingGroup}>
+              <span className={styles.settingLabel}>Tema de superficie</span>
+              <div className={styles.segmented} role="group" aria-label="Tema">
+                {(
+                  [
+                    ['light', 'Papel claro'],
+                    ['dark', 'Grafito cálido'],
+                    ['system', 'Sistema'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={styles.segBtn}
+                    data-active={settings.theme === value}
+                    onClick={() => {
+                      settings.setTheme(value);
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={styles.settingGroup}>
+              <label className={styles.settingLabel} htmlFor="font-size-range">
+                Tamaño de lectura ({settings.fontSize.toFixed(1)}px)
+              </label>
+              <input
+                id="font-size-range"
+                type="range"
+                min={MIN_FONT_SIZE}
+                max={MAX_FONT_SIZE}
+                step={0.5}
+                value={settings.fontSize}
+                onChange={(event) => {
+                  settings.setFontSize(Number(event.target.value));
+                }}
+                className={styles.rangeInput}
+                style={{ width: '100%' }}
+              />
+              <div className={styles.previewBox}>
+                <p className={styles.verseBlock} style={{ marginBottom: 8 }}>
+                  <span className={styles.verseNum}>1</span>
+                  En el principio crio Dios los cielos y la tierra.
+                </p>
+                <div className={styles.hebrewPreview}>בְּרֵאשִׁית בָּרָא אֱלֹהִים</div>
+              </div>
+            </div>
+
+            <div className={styles.settingGroup}>
+              <span className={styles.settingLabel}>Umbral inicial de conexiones en móvil</span>
+              <div className={styles.segmented} role="group" aria-label="Umbral inicial móvil">
+                {(
+                  [
+                    [20, 'Alta (≥20)'],
+                    [10, 'Media (≥10)'],
+                    [4, 'Amplia (≥4)'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={styles.segBtn}
+                    data-active={settings.mobileMinVotes === value}
+                    onClick={() => {
+                      settings.setMobileMinVotes(value);
+                      setMinVotes(value);
+                      syncUrl(passage, section, connectionsMode, value);
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={styles.settingGroup}>
+              <span className={styles.settingLabel}>Compañero de estudio (Gemini BYOK)</span>
+              <div className={styles.fieldStack}>
+                <input
+                  type="password"
+                  className={styles.textInput}
+                  placeholder="Clave API de Gemini (solo local)"
+                  value={apiKey}
+                  onChange={(event) => {
+                    setApiKey(event.target.value);
+                    saveGeminiApiKey(event.target.value);
+                  }}
+                  aria-label="Clave API de Gemini"
+                />
+                <input
+                  type="text"
+                  className={styles.textInput}
+                  placeholder="Identificador de modelo (ej. gemini-2.5-flash)"
+                  value={geminiModel}
+                  onChange={(event) => {
+                    setGeminiModel(event.target.value);
+                    saveGeminiModel(event.target.value);
+                  }}
+                  aria-label="Identificador de modelo Gemini"
+                />
+                <div className={styles.inlineRow}>
+                  <button
+                    type="button"
+                    className={styles.actionBtn}
+                    disabled={testingApi}
+                    onClick={() => {
+                      setTestingApi(true);
+                      setApiStatus(null);
+                      void testGeminiConnection(apiKey, geminiModel).then((res) => {
+                        setApiStatus(res);
+                        setTestingApi(false);
+                      });
+                    }}
+                  >
+                    {testingApi ? 'Probando…' : 'Probar conexión'}
+                  </button>
+                  {apiStatus && (
+                    <span className={apiStatus.ok ? styles.statusOk : styles.statusErr}>
+                      {apiStatus.message}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <p className={styles.settingHint}>
+                Tu clave jamás se incluye en el código ni se envía a ningún servidor intermedio; se guarda únicamente en localStorage.
+              </p>
+            </div>
+
+            <div className={styles.settingGroup}>
+              <span className={styles.settingLabel}>Almacenamiento local (IndexedDB)</span>
+              <p className={styles.settingHint}>
+                {storageStats
+                  ? `${String(storageStats.explanationsCount)} vínculos en caché · ${String(storageStats.lexiconCount)} análisis originales · ${String(storageStats.bookmarksCount)} notas guardadas (${(storageStats.estimatedBytes / 1024).toFixed(1)} KB)`
+                  : 'Calculando uso local…'}
+              </p>
+              <div className={styles.inlineRow} style={{ marginTop: 10 }}>
+                <button
+                  type="button"
+                  className={styles.actionBtn}
+                  onClick={() => {
+                    void clearAiCache()
+                      .then(() => getStorageStats())
+                      .then(setStorageStats);
+                  }}
+                >
+                  Limpiar caché de IA (conserva tus notas)
+                </button>
+              </div>
+            </div>
+
+            <div className={styles.settingGroup}>
+              <span className={styles.settingLabel}>Atribuciones y licencias</span>
+              <ul className={styles.creditsList}>
+                <li>
+                  Motor base: <strong>bible-cross-references</strong> © 2026 Oleksii Trekhleb (Licencia MIT).
+                </li>
+                <li>
+                  Referencias cruzadas (344.799):{' '}
+                  <a href="https://www.openbible.info/labs/cross-references/" target="_blank" rel="noreferrer">
+                    OpenBible.info
+                  </a>{' '}
+                  (CC BY 4.0, re-indexadas a KJV).
+                </li>
+                <li>
+                  Lemas hebreos y griegos:{' '}
+                  <a href="https://www.STEPBible.org" target="_blank" rel="noreferrer">
+                    STEPBible.org
+                  </a>{' '}
+                  / Tyndale House, Cambridge (CC BY 4.0).
+                </li>
+                <li>
+                  Texto bíblico por defecto: <strong>Reina-Valera 1909</strong> (Dominio público, normalización ortográfica conservadora).
+                </li>
+                <li>
+                  Respaldo opcional en español: <strong>Versión Biblia Libre (VBL)</strong> © 2018–2020 Jonathan Gallagher y Shelly Barrios de Avila (CC BY-SA 4.0).
+                </li>
+              </ul>
+            </div>
+          </section>
+        )}
+      </main>
+
+      <nav className={styles.bottomNav} aria-label="Navegación inferior">
+        <button
+          type="button"
+          className={styles.navBtn}
+          data-active={section === 'conexiones'}
+          onClick={() => {
+            handleSectionChange('conexiones');
+          }}
+        >
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+            <path d="M4 18a8 8 0 0 1 16 0" />
+            <path d="M8 18a4 4 0 0 1 8 0" />
+            <path d="M2 18h20" />
+          </svg>
+          <span>Conexiones</span>
+        </button>
+
+        <button
+          type="button"
+          className={styles.navBtn}
+          data-active={section === 'original'}
+          onClick={() => {
+            handleSectionChange('original');
+          }}
+        >
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+          </svg>
+          <span>Original</span>
+        </button>
+
+        <button
+          type="button"
+          className={styles.navBtn}
+          data-active={section === 'notas'}
+          onClick={() => {
+            handleSectionChange('notas');
+          }}
+        >
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+          </svg>
+          <span>Notas</span>
+        </button>
+
+        <button
+          type="button"
+          className={styles.navBtn}
+          data-active={section === 'ajustes'}
+          onClick={() => {
+            handleSectionChange('ajustes');
+          }}
+        >
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 3v2m0 14v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M3 12h2m14 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+          </svg>
+          <span>Ajustes</span>
+        </button>
+      </nav>
+
+      <PassagePicker
+        open={pickerOpen}
+        onClose={() => {
+          setPickerOpen(false);
+        }}
+        current={passage}
+        versification={core.versification}
+        onSelect={handlePassageChange}
+      />
+
+      <ExplainLinkSheet
+        request={explainRequest}
+        onClose={() => {
+          setExplainRequest(null);
+        }}
+        versification={core.versification}
+        translation={rv1909}
+      />
+    </div>
+  );
+}

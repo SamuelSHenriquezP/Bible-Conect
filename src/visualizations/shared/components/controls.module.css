@@ -1,0 +1,335 @@
+.search {
+  position: relative;
+  flex: 1 1 14rem;
+  max-inline-size: 22rem;
+}
+
+.searchIcon {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--space-3);
+  color: var(--color-text-muted);
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.search .input {
+  padding-inline-start: calc(var(--space-3) + 1.6em);
+}
+
+/* Where the controls get a row of their own, the search box starts narrower and grows into the
+   room left by the busiest view's controls. The two thresholds match VizPage.module.css: 80rem
+   for English, and 86rem for a language whose controls need the second row sooner. */
+@media (max-width: 79.99rem) {
+  .search {
+    flex-basis: 10rem;
+  }
+}
+
+/* The same languages as the masthead rule in VizPage.module.css, for the same reason: these
+   are the ones measured to need it, not the ones with the longest names. */
+@media (max-width: 85.99rem) {
+  :global(html[lang|='pt']) .search,
+  :global(html[lang|='uk']) .search {
+    flex-basis: 10rem;
+  }
+}
+
+/* Phones: the box starts small so that the busiest header still fits its controls on one row,
+   and then grows into whatever room is left, which is most of the row. */
+@media (max-width: 47.99rem) {
+  .search {
+    flex-basis: 4.5rem;
+    max-inline-size: none;
+  }
+}
+
+.input,
+.select {
+  inline-size: 100%;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: inherit;
+}
+
+.input:focus-visible,
+.select:focus-visible,
+.button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.error {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline: 0;
+  z-index: 5;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-danger-soft);
+  color: var(--color-text);
+  font-size: 0.8125rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.button[aria-pressed='true'] {
+  border-color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+/* The frame's 2px padding and 1px border come off the buttons' own padding, so a segmented control
+   is exactly as tall as the other controls: header rows keep one height whichever view is shown. */
+.segmented .button {
+  padding-block: calc(var(--space-1) - 3px);
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+}
+
+.segmented .button[aria-pressed='true'],
+.segmented .button[aria-current='page'] {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+/* Up to 64rem the busiest header would need a second row for the controls that spell out their
+   options, so there they stand on their icons (with the name as a tooltip and to screen readers). */
+@media (max-width: 63.99rem) {
+  .segmented[data-icons-only-when-narrow='true'] .optionLabel {
+    display: none;
+  }
+}
+
+.menu {
+  position: relative;
+}
+
+/* A menu that shows its value (e.g. the translation) keeps it at every width: the value is the
+   point of the control, and three letters cost less room than any icon. The chevron marks it as a
+   menu, since it has no icon of its own. */
+.menuValue {
+  white-space: nowrap;
+}
+
+/* While the choice is being fetched, the button steps back: the value it shows is the one on its
+   way, and the page still has the previous one. */
+.menuButton[aria-busy='true'] {
+  color: var(--color-text-muted);
+}
+
+.menuChevron {
+  margin-inline-start: calc(var(--space-1) * -1);
+  color: var(--color-text-muted);
+  font-size: 0.8em;
+}
+
+/* One choice in a menu's list: the radio, the full name, and the abbreviation at the far end. */
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.choice input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.choiceAbbreviation {
+  margin-inline-start: auto;
+  padding-inline-start: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.indicator {
+  inline-size: 0.4rem;
+  block-size: 0.4rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+/* Sized to its content up to a comfortable measure; MenuButton slides it back into the viewport
+   (keeping the same 0.75rem margin) when it would overflow a narrow screen.
+
+   The height is capped and allowed to scroll, which the width has never needed. The page is
+   `100dvh` with `overflow: hidden` inside a fixed-position view, so nothing outside this element
+   can scroll: anything taller than the screen is simply unreachable — no scrollbar, no gesture,
+   no sign that it is there. The translation menu is the one that grows, by a row and a heading
+   for every language the app offers a Bible in, and the first thing off the bottom is the
+   licence credit, which on a phone this menu is the only place to read (the footer drops it for
+   want of room). `7rem` clears the header the menu hangs from, plus its own margin — and the
+   safe-area insets come off as well, because the header is padded by the top one
+   (`VizPage.module.css`), so inside an installed app the menu starts that much further down and
+   a cap that ignored it would hang off the bottom of the screen by exactly the notch. */
+.popover {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-2));
+  inset-inline-end: 0;
+  z-index: 10;
+  display: grid;
+  gap: var(--space-3);
+  inline-size: max-content;
+  max-inline-size: min(20rem, calc(100vw - 1.5rem));
+  max-block-size: calc(
+    100dvh - 7rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.5);
+  font-size: 0.875rem;
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  font-size: 0.875rem;
+}
+
+/* A message inside a menu, in the flow of the popover (unlike `.error`, which floats under the
+   search box). */
+.menuError {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-danger-soft);
+  color: var(--color-text);
+  font-size: 0.8125rem;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.shortLabel {
+  display: none;
+}
+
+/* Phones: header controls get compact. Labels shorten or give way to their icons, and menu
+   buttons show only their icon, with the "changed" dot as a badge in its corner. */
+@media (max-width: 47.99rem) {
+  .longLabel,
+  .menuLabel {
+    display: none;
+  }
+
+  /* The value a menu wears is already short; the chevron is what gives way on a phone. */
+  .menuChevron {
+    display: none;
+  }
+
+  .menuButton {
+    padding-inline: var(--space-2);
+  }
+
+  .shortLabel {
+    display: inline;
+  }
+
+  .segmented .button {
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+  }
+
+  .menuButton {
+    position: relative;
+    justify-content: center;
+    min-inline-size: 2.5rem;
+  }
+
+  .menuButton .indicator {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-end: var(--space-1);
+  }
+}
+
+/* Touch devices: comfortable targets, and 16px inputs so iOS Safari does not zoom on focus. */
+@media (pointer: coarse) {
+  /* A radio row is a tap target like any other, and at its natural 21px it was the one control
+     in the app below the 24px minimum. */
+  .choice {
+    min-block-size: 2.25rem;
+  }
+
+  .input,
+  .select {
+    min-block-size: 2.5rem;
+    font-size: max(1rem, 16px);
+  }
+
+  .button {
+    min-block-size: 2.5rem;
+  }
+
+  .segmented .button {
+    min-block-size: calc(2.5rem - 6px);
+  }
+}
+
+/* One language's translations in the picker, under the language's own name for itself. */
+.group {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.group + .group {
+  margin-block-start: var(--space-2);
+}
+
+.groupLabel {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* The interface language, under a rule: the same menu, a different question from the text. */
+.languageRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.languageRow .select {
+  inline-size: auto;
+}
