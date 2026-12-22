@@ -79,8 +79,13 @@ const TRANSLATION_BUILDERS: Readonly<Record<TranslationId, DatasetBuilder>> = {
     outputPath: translationDatasetPath('rv1909'),
     build: async () => {
       const target = resolve(process.cwd(), 'public', translationDatasetPath('rv1909'));
-      const localSource = resolve(process.cwd(), 'data-local/SpaRV.json');
-      if (existsSync(localSource)) {
+      // Public-domain RV1909 source: a private copy in data-local/ wins, otherwise the
+      // committed copy in data/raw/ (so CI and fresh clones can build).
+      const localSource = [
+        resolve(process.cwd(), 'data-local/SpaRV.json'),
+        resolve(process.cwd(), 'data/raw/SpaRV.json'),
+      ].find((candidate) => existsSync(candidate));
+      if (localSource !== undefined) {
         prepareRv1909(localSource, target);
       }
       if (!existsSync(target)) {

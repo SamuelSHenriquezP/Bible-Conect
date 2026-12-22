@@ -29,7 +29,7 @@ interface SpaRvFile {
 
 const ROOT = process.cwd();
 const DEFAULT_INPUT = resolve(ROOT, 'data-local/SpaRV.json');
-const FALLBACK_INPUT = resolve(ROOT, 'SpaRV.json');
+const FALLBACK_INPUT = resolve(ROOT, 'data/raw/SpaRV.json');
 const OUTPUT_PATH = resolve(ROOT, 'public', translationDatasetPath('rv1909'));
 
 function resolveInputPath(): string {
