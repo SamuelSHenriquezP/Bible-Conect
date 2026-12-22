@@ -24,10 +24,22 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Typecheck and unit tests
+      - name: Cache downloaded raw Bible sources
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/raw/eng-kjv2006_vpl.zip
+            data/raw/deu1912_vpl.zip
+            data/raw/ita1927_vpl.zip
+            data/raw/spavbl_vpl.zip
+            data/raw/stepbible-*.txt
+          key: raw-sources-${{ hashFiles('data/sources.json') }}
+      - name: Build datasets
+        run: npm run data:build
+      - name: Typecheck and full unit tests
         run: npm run typecheck && npx vitest run
-      - name: Build (datasets, types, PWA)
-        run: npm run build
+      - name: Build PWA bundle
+        run: npx vite build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
           SITE_ORIGIN: https://${{ github.repository_owner }}.github.io
