@@ -100,8 +100,8 @@ export const SITE_COPY: Readonly<Record<LocaleId, SiteCopy>> = {
       },
     },
     manifest: {
-      name: 'Bible Conect',
-      shortName: 'Bible Conect',
+      name: 'Bible Conect — Bible Study',
+      shortName: 'BibleConect',
       description:
         'Every cross-reference in the Bible, drawn as arcs, and every chapter with its threads.',
     },
@@ -214,7 +214,7 @@ export const SITE_COPY: Readonly<Record<LocaleId, SiteCopy>> = {
     },
   },
   es: {
-    siteName: 'Bible Conect',
+    siteName: 'Bible Conect · Estudio Bíblico',
     hreflang: 'es',
     ogLocale: 'es_ES',
     pages: {
@@ -234,7 +234,7 @@ export const SITE_COPY: Readonly<Record<LocaleId, SiteCopy>> = {
       },
     },
     manifest: {
-      name: 'Bible Conect',
+      name: 'Bible Conect — Estudio Bíblico',
       shortName: 'Bible Conect',
       description:
         'Estudio bíblico minimalista en español: 344.799 referencias cruzadas, RV1909 normalizada y lenguas originales.',

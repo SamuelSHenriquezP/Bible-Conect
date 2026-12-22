@@ -24,8 +24,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Unit tests
-        run: npx vitest run scripts/lib src/services
+      - name: Typecheck and unit tests
+        run: npm run typecheck && npx vitest run
       - name: Build (datasets, types, PWA)
         run: npm run build
         env:

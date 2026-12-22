@@ -133,6 +133,7 @@ const SAVED: readonly (readonly [string, Partial<UrlState>])[] = [
   ],
 
   // The translation.
+  ['/bible-cross-references/?t=rv1909', { translation: 'rv1909' }],
   ['/bible-cross-references/?t=kjv', { translation: 'kjv' }],
   ['/bible-cross-references/?t=bsb', { translation: 'bsb' }],
   ['/bible-cross-references/?t=blivre', { translation: 'blivre' }],

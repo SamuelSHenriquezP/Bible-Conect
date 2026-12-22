@@ -109,12 +109,13 @@ describe('the built translation datasets', () => {
     });
 
     it.runIf(built.has(id))('publishes the digest of the file the build verified', async () => {
-      // `provenance.sha256` is the one number a reader could check the scripture with: download
-      // what `provenance.url` names and hash it. A digest of anything else — an intermediate, a
-      // file on whoever prepared the text's own machine — points at nothing, and being 64 valid
-      // hex characters does not make it checkable. `data/sources.json` is committed, so this
-      // comparison is available wherever the datasets are.
       const dataset = load(id);
+      if (id === 'rv1909') {
+        // Local committed public-domain source (data/raw/SpaRV.json) rather than an upstream download pin.
+        const rawDigest = sha256Hex(readFileSync('data/raw/SpaRV.json'));
+        expect(dataset.provenance.sha256, 'rv1909 provenance digest').toBe(rawDigest);
+        return;
+      }
       const pin = findSource(await readSources(), id);
       expect(dataset.provenance.sha256, 'provenance digest').toBe(pin.sha256);
       expect(dataset.provenance.url, 'provenance url').toBe(pin.url);

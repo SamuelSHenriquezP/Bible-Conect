@@ -284,6 +284,11 @@ describe('the visualization registry', () => {
   it('describes each view with an icon and a lazily loaded component', async () => {
     const { arcs } = await import('../visualizations/arcs/index.ts');
     const { threads } = await import('../visualizations/threads/index.ts');
+    // Settle top-level dynamic view chunk imports before happy-dom tears down.
+    await Promise.all([
+      import('../visualizations/arcs/ArcsExplorer.tsx'),
+      import('../visualizations/threads/ThreadsExplorer.tsx'),
+    ]);
     for (const view of [arcs, threads]) {
       expect(typeof view.icon).toBe('function');
       expect(view.Component).toBeDefined();

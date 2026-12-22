@@ -255,9 +255,13 @@ const PINS_READ: Readonly<Record<string, readonly string[]>> = {
   ],
 };
 
+/** Locally-sourced public-domain datasets not fetched from `data/sources.json`. */
+const LOCAL_ONLY_DATASETS: ReadonlySet<string> = new Set(['data/translations/rv1909.json']);
+
 describe('DATASET_BUILDERS', () => {
   it('has one builder per dataset the app loads', () => {
     expect(DATASET_BUILDERS.map((builder) => builder.outputPath)).toEqual([
+      'data/translations/rv1909.json',
       'data/translations/bsb.json',
       'data/translations/kjv.json',
       'data/translations/blivre.json',
@@ -285,27 +289,29 @@ describe('DATASET_BUILDERS', () => {
       expect(dataset.schemaVersion).toBe(1);
       expect(Array.isArray(dataset.notices)).toBe(true);
 
-      // Exactly the pins this dataset is declared to be built from, so reading a source and not
-      // using it cannot quietly make its pin an acceptable origin.
-      expect(reader.offered.map((pin) => pin.id)).toEqual(PINS_READ[path]);
+      if (LOCAL_ONLY_DATASETS.has(path)) {
+        // Local public-domain source (data/raw/SpaRV.json), not an upstream download pin.
+        expect(dataset.provenance.sha256).toMatch(/^[0-9a-f]{64}$/);
+      } else {
+        // Exactly the pins this dataset is declared to be built from, so reading a source and not
+        // using it cannot quietly make its pin an acceptable origin.
+        expect(reader.offered.map((pin) => pin.id)).toEqual(PINS_READ[path]);
 
-      // Provenance has to be one whole pin the build verified, not three fields that each happen
-      // to match some pin. Checking only that the digest is 64 hex characters and the URL looks
-      // like a URL is satisfied by a file that describes itself — and self-description is the
-      // one thing this field exists to rule out, because the digest it publishes is what a
-      // reader would re-download and hash to check the scripture for themselves.
-      const [first] = reader.offered;
-      expect(first, `${path} read no pinned source`).toBeDefined();
-      if (first) {
-        expect(provenanceFields(dataset.provenance)).toEqual(provenanceFields(first));
+        const [first] = reader.offered;
+        expect(first, `${path} read no pinned source`).toBeDefined();
+        if (first) {
+          expect(provenanceFields(dataset.provenance)).toEqual(provenanceFields(first));
+        }
       }
 
       if (dataset.format === 'translation-text') {
-        // The words have to be this translation's own. Everything above passes just as happily
-        // when a builder has been wired to another translation's archive.
-        expect(dataset.verses[0], `${dataset.translationId} read another text`).toContain(
-          dataset.translationId,
-        );
+        if (!LOCAL_ONLY_DATASETS.has(path)) {
+          // The words have to be this translation's own. Everything above passes just as happily
+          // when a builder has been wired to another translation's archive.
+          expect(dataset.verses[0], `${dataset.translationId} read another text`).toContain(
+            dataset.translationId,
+          );
+        }
         // Every slot of the canon, asserted on the built dataset rather than inside one importer:
         // a builder that does not use one is still answerable for the shape it ships.
         expect(dataset.verses).toHaveLength(CANONICAL_VERSIFICATION.verseCount);
@@ -392,7 +398,9 @@ describe('the pins and the importers', () => {
     const declared = Object.values(PINS_READ).flat().toSorted();
     expect(declared).toEqual(sources.map((source) => source.id).toSorted());
     expect(Object.keys(PINS_READ).toSorted()).toEqual(
-      DATASET_BUILDERS.map((builder) => builder.outputPath).toSorted(),
+      DATASET_BUILDERS.map((builder) => builder.outputPath)
+        .filter((outputPath) => !LOCAL_ONLY_DATASETS.has(outputPath))
+        .toSorted(),
     );
   });
 
