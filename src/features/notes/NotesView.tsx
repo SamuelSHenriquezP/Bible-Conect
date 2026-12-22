@@ -27,11 +27,24 @@ function downloadFile(filename: string, content: string, mimeType: string): void
   URL.revokeObjectURL(url);
 }
 
-export function NotesView() {
+interface NotesViewProps {
+  readonly currentRefOsis?: string;
+  readonly currentRefLabel?: string;
+  readonly currentVerseText?: string;
+  readonly onOpenRef?: (refOsis: string, targetSection: 'conexiones' | 'original') => void;
+}
+
+export function NotesView({
+  currentRefOsis,
+  currentRefLabel,
+  currentVerseText,
+  onOpenRef,
+}: NotesViewProps = {}) {
   const [bookmarks, setBookmarks] = useState<BookmarkRecord[]>([]);
   const [filter, setFilter] = useState<FilterKind>('all');
   const [query, setQuery] = useState('');
   const [expandedThreadId, setExpandedThreadId] = useState<string | null>(null);
+  const [showBackup, setShowBackup] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -89,63 +102,107 @@ export function NotesView() {
     }
   };
 
+  const handleCreateQuickNote = async () => {
+    const now = new Date().toISOString();
+    const id = `note:${String(Date.now())}`;
+    const newRecord: BookmarkRecord = {
+      id,
+      kind: 'connection',
+      title: currentRefLabel ? `Nota · ${currentRefLabel}` : 'Nota de estudio',
+      ref: currentRefOsis ?? '',
+      summary: currentVerseText ?? '',
+      note: '',
+      thread: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    await saveBookmark(newRecord);
+    setFilter('all');
+    setBookmarks((prev) => [newRecord, ...prev]);
+    setStatusMsg(currentRefLabel ? `Nota creada para ${currentRefLabel}.` : 'Nueva nota creada.');
+  };
+
   return (
     <section className={styles.container} aria-label="Notas y Glosario">
       <div className={styles.headerRow}>
-        <h1 className={styles.title}>Notas y Glosario</h1>
-        <span className={styles.kindTag}>{String(bookmarks.length)} guardadas</span>
+        <div>
+          <h1 className={styles.title}>Notas y Glosario</h1>
+          <span className={styles.kindTag}>{String(bookmarks.length)} guardadas</span>
+        </div>
+        <div className={styles.headerActions}>
+          <button
+            type="button"
+            className={styles.primaryBtn}
+            onClick={() => {
+              void handleCreateQuickNote();
+            }}
+          >
+            + Nota {currentRefLabel ? `(${currentRefLabel})` : ''}
+          </button>
+          <button
+            type="button"
+            className={styles.smallBtn}
+            onClick={() => {
+              setShowBackup((prev) => !prev);
+            }}
+          >
+            Respaldo {showBackup ? '▴' : '▾'}
+          </button>
+        </div>
       </div>
 
-      <div className={styles.backupRow}>
-        <button
-          type="button"
-          className={styles.smallBtn}
-          onClick={() => {
-            downloadFile(
-              `notas-biblia-${new Date().toISOString().slice(0, 10)}.json`,
-              exportBookmarksJson(bookmarks),
-              'application/json;charset=utf-8',
-            );
-          }}
-        >
-          Exportar JSON
-        </button>
-        <button
-          type="button"
-          className={styles.smallBtn}
-          onClick={() => {
-            downloadFile(
-              `notas-biblia-${new Date().toISOString().slice(0, 10)}.md`,
-              exportBookmarksMarkdown(bookmarks),
-              'text/markdown;charset=utf-8',
-            );
-          }}
-        >
-          Exportar Markdown
-        </button>
-        <button
-          type="button"
-          className={styles.smallBtn}
-          onClick={() => {
-            fileInputRef.current?.click();
-          }}
-        >
-          Importar (JSON / MD)
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".json,.md,.markdown,application/json,text/markdown"
-          hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) {
-              void handleImportFile(file);
-              event.target.value = '';
-            }
-          }}
-        />
-      </div>
+      {showBackup && (
+        <div className={styles.backupRow}>
+          <button
+            type="button"
+            className={styles.smallBtn}
+            onClick={() => {
+              downloadFile(
+                `notas-biblia-${new Date().toISOString().slice(0, 10)}.json`,
+                exportBookmarksJson(bookmarks),
+                'application/json;charset=utf-8',
+              );
+            }}
+          >
+            Exportar JSON
+          </button>
+          <button
+            type="button"
+            className={styles.smallBtn}
+            onClick={() => {
+              downloadFile(
+                `notas-biblia-${new Date().toISOString().slice(0, 10)}.md`,
+                exportBookmarksMarkdown(bookmarks),
+                'text/markdown;charset=utf-8',
+              );
+            }}
+          >
+            Exportar Markdown
+          </button>
+          <button
+            type="button"
+            className={styles.smallBtn}
+            onClick={() => {
+              fileInputRef.current?.click();
+            }}
+          >
+            Importar (JSON / MD)
+          </button>
+        </div>
+      )}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json,.md,.markdown,application/json,text/markdown"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) {
+            void handleImportFile(file);
+            event.target.value = '';
+          }
+        }}
+      />
 
       {statusMsg && (
         <p className={styles.statusMsg} role="status">
@@ -204,6 +261,29 @@ export function NotesView() {
                   <span className={styles.kindTag}>{KIND_LABELS[item.kind]}</span>
                 </div>
                 {item.summary && <p className={styles.entrySummary}>{item.summary}</p>}
+
+                {onOpenRef && item.ref && (
+                  <div className={styles.jumpLinks}>
+                    <button
+                      type="button"
+                      className={styles.linkBtn}
+                      onClick={() => {
+                        onOpenRef(item.ref, 'conexiones');
+                      }}
+                    >
+                      Abrir en Conexiones →
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.linkBtn}
+                      onClick={() => {
+                        onOpenRef(item.ref, 'original');
+                      }}
+                    >
+                      Ver en Original →
+                    </button>
+                  </div>
+                )}
 
                 <textarea
                   className={styles.noteTextarea}

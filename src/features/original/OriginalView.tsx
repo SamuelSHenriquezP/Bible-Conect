@@ -26,6 +26,7 @@ interface OriginalViewProps {
   readonly translation: Translation;
   readonly stepDataset: OriginalWordsDataset | null;
   readonly onSelectVerse: (nextVerse: VerseIndex) => void;
+  readonly onOpenInConnections?: (verse: VerseIndex) => void;
 }
 
 interface SelectedTokenState {
@@ -40,6 +41,7 @@ export function OriginalView({
   translation,
   stepDataset,
   onSelectVerse,
+  onOpenInConnections,
 }: OriginalViewProps) {
   const [blockSize, setBlockSize] = useState<1 | 3>(1);
   const [analyses, setAnalyses] = useState<Record<number, OriginalVerseAnalysis>>({});
@@ -51,6 +53,7 @@ export function OriginalView({
   const [detailError, setDetailError] = useState<string | null>(null);
   const [sheetExpanded, setSheetExpanded] = useState(false);
   const [savedInNotes, setSavedInNotes] = useState(false);
+  const [showAllConcordance, setShowAllConcordance] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   const visibleVerses = useMemo(() => {
@@ -134,6 +137,7 @@ export function OriginalView({
       setDetailRecord(null);
       setDetailError(null);
       setSavedInNotes(false);
+      setShowAllConcordance(false);
       setDetailLoading(true);
       try {
         const refOsis = osisOfVerse(vIdx, versification);
@@ -158,6 +162,37 @@ export function OriginalView({
   const selectedRootKey = selected ? normalizeRootKey(selected.token) : null;
   const selectedVerseTokens = selected ? (analyses[selected.verseIndex]?.tokens ?? []) : [];
 
+  // Offline STEPBible concordance: every other verse in the Bible using this exact lemma/Strong's.
+  const concordanceVerses = useMemo(() => {
+    if (!selected || !stepDataset) {
+      return [];
+    }
+    const verseWords = stepDataset.index.wordsOf(selected.verseIndex);
+    const strongsUpper = selected.token.strongs.toUpperCase();
+    const match = verseWords.find(
+      (w) =>
+        (strongsUpper !== '' && w.strongs.toUpperCase() === strongsUpper) ||
+        w.lemma === selected.token.lemma,
+    );
+    if (!match) {
+      return [];
+    }
+    return stepDataset.index.versesOf(match.index).filter((v) => v !== selected.verseIndex);
+  }, [selected, stepDataset]);
+
+  const stepCountMap = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!stepDataset) {
+      return map;
+    }
+    for (const v of visibleVerses) {
+      for (const w of stepDataset.index.wordsOf(v)) {
+        map.set(w.strongs.toUpperCase(), w.verseCount);
+      }
+    }
+    return map;
+  }, [stepDataset, visibleVerses]);
+
   const handleWordStep = (delta: -1 | 1) => {
     if (!selected) {
       return;
@@ -178,22 +213,24 @@ export function OriginalView({
   };
 
   const handleSaveWordNote = async () => {
-    if (!selected || !detailRecord?.detail) {
+    if (!selected) {
       return;
     }
     const refOsis = osisOfVerse(selected.verseIndex, versification);
     const refLabel = formatVerseRef(versification.refAt(selected.verseIndex), esBooks);
     const now = new Date().toISOString();
+    const detail = detailRecord?.detail;
+    const key = detailRecord?.key ?? `${selected.token.strongs || selected.token.lemma}|${refOsis}`;
     await saveBookmark({
-      id: `word:${detailRecord.key}`,
+      id: `word:${key}`,
       kind: isHebrew ? 'hebrew' : 'greek',
-      title: `${detailRecord.detail.surface} (${detailRecord.detail.transliteration}) — ${refLabel}`,
+      title: `${detail?.surface ?? selected.token.surface} (${detail?.transliteration ?? selected.token.transliteration}) — ${refLabel}`,
       ref: refOsis,
-      strongs: detailRecord.detail.strongs,
-      lemma: detailRecord.detail.lemma,
-      summary: detailRecord.detail.contextNuance,
+      strongs: detail?.strongs ?? selected.token.strongs,
+      lemma: detail?.lemma ?? selected.token.lemma,
+      summary: detail?.contextNuance ?? selected.token.glossEs,
       note: '',
-      thread: detailRecord.thread ?? [],
+      thread: detailRecord?.thread ?? [],
       createdAt: now,
       updatedAt: now,
     });
@@ -337,6 +374,11 @@ export function OriginalView({
                             {token.strongs ? ` · ${token.strongs}` : ''}
                           </span>
                           <span className={styles.tokenGloss}>{token.glossEs}</span>
+                          {stepCountMap.get(token.strongs.toUpperCase()) !== undefined && (
+                            <span className={styles.tokenCount}>
+                              {String(stepCountMap.get(token.strongs.toUpperCase()))} vv.
+                            </span>
+                          )}
                         </button>
                       );
                     })}
@@ -403,11 +445,74 @@ export function OriginalView({
               </div>
               <p className={styles.sheetPron}>
                 Lema: {selected.token.lemma}
+                {selected.token.glossEs ? ` · «${selected.token.glossEs}»` : ''}
                 {detailRecord?.detail?.pronunciationEs
-                  ? ` · Pronunciación: /${detailRecord.detail.pronunciationEs}/`
+                  ? ` · /${detailRecord.detail.pronunciationEs}/`
                   : ''}
               </p>
+              <div className={styles.sheetQuickActions}>
+                <button
+                  type="button"
+                  className={styles.ghostBtn}
+                  onClick={() => {
+                    void handleSaveWordNote();
+                  }}
+                >
+                  {savedInNotes ? 'Guardado en notas ✓' : 'Guardar en notas'}
+                </button>
+                {onOpenInConnections && (
+                  <button
+                    type="button"
+                    className={styles.ghostBtn}
+                    onClick={() => {
+                      const target = selected.verseIndex;
+                      setSelected(null);
+                      onOpenInConnections(target);
+                    }}
+                  >
+                    Ver en Conexiones →
+                  </button>
+                )}
+              </div>
             </div>
+
+            {concordanceVerses.length > 0 && (
+              <div className={styles.concordanceSection}>
+                <span className={styles.detailLabel}>
+                  Misma palabra en otros {String(concordanceVerses.length)} versículos (offline)
+                </span>
+                <div className={styles.concordanceList}>
+                  {(showAllConcordance ? concordanceVerses : concordanceVerses.slice(0, 6)).map((vIdx) => (
+                    <button
+                      key={vIdx}
+                      type="button"
+                      className={styles.concordanceItem}
+                      onClick={() => {
+                        setSelected(null);
+                        onSelectVerse(vIdx);
+                      }}
+                    >
+                      <span className={styles.concordanceRef}>
+                        {formatVerseRef(versification.refAt(vIdx), esBooks)}
+                      </span>
+                      <span className={styles.concordanceText}>{translation.verseText(vIdx)}</span>
+                    </button>
+                  ))}
+                </div>
+                {concordanceVerses.length > 6 && !showAllConcordance && (
+                  <button
+                    type="button"
+                    className={styles.ghostBtn}
+                    style={{ marginTop: 8 }}
+                    onClick={() => {
+                      setShowAllConcordance(true);
+                    }}
+                  >
+                    Ver los {String(concordanceVerses.length)} versículos
+                  </button>
+                )}
+              </div>
+            )}
 
             {detailLoading && <p className={styles.hintText}>Consultando ficha léxica…</p>}
             {detailError && (

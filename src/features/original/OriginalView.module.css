@@ -289,6 +289,66 @@
   cursor: not-allowed;
 }
 
+.sheetQuickActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  justify-content: center;
+}
+
+.concordanceSection {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.concordanceList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.concordanceItem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-editorial);
+}
+
+.concordanceItem:hover {
+  border-color: var(--color-accent);
+}
+
+.concordanceRef {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-accent-secondary);
+}
+
+.concordanceText {
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+.tokenCount {
+  direction: ltr;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--color-accent-ochre);
+  margin-top: 1px;
+}
+
 @media (min-width: 960px) {
   .layout {
     display: grid;

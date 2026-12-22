@@ -26,6 +26,7 @@ import { subscribeExplainConnection } from '../explain/explainBus.ts';
 import { ExplainLinkSheet, type ExplainLinkRequest } from '../explain/ExplainLinkSheet.tsx';
 import { NotesView } from '../notes/NotesView.tsx';
 import { OriginalView } from '../original/OriginalView.tsx';
+import { BottomSheet } from './BottomSheet.tsx';
 import { PassagePicker } from './PassagePicker.tsx';
 import { MAX_FONT_SIZE, MIN_FONT_SIZE, useEditorialSettings } from './theme.ts';
 import styles from './EditorialShell.module.css';
@@ -34,6 +35,10 @@ export type AppSection = 'conexiones' | 'original' | 'notas' | 'ajustes';
 
 const SECTION_PARAM = 'section';
 const MOBILE_SLIDER_THRESHOLDS = [50, 20, 10, 4, 1, -Infinity] as const;
+const OT_GENRES = 'law,history,poetry,major-prophets,minor-prophets';
+const NT_GENRES = 'gospels,acts,pauline-epistles,general-epistles,revelation';
+
+type TestamentFilter = 'all' | 'ot' | 'nt';
 
 function readInitialSection(): AppSection {
   if (typeof window === 'undefined') {
@@ -79,6 +84,8 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
   const [minVotes, setMinVotes] = useState<number>(() =>
     isMobileViewport() ? settings.mobileMinVotes : 4,
   );
+  const [testamentFilter, setTestamentFilter] = useState<TestamentFilter>('all');
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [originalWords, setOriginalWords] = useState<OriginalWordsDataset | null>(() =>
     originalWordsIfLoaded(),
   );
@@ -131,9 +138,15 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
 
   const rv1909 = use(translationLoader('rv1909').load());
 
-  // Sync URL query params (?ref=, ?section=, ?votes=) and notify upstream Explorer via popstate.
+  // Sync URL query params (?ref=, ?section=, ?votes=, ?hide=) and notify upstream Explorer via popstate.
   const syncUrl = useCallback(
-    (nextPassage: Passage, nextSection: AppSection, nextMode: 'threads' | 'arcs', nextVotes: number) => {
+    (
+      nextPassage: Passage,
+      nextSection: AppSection,
+      nextMode: 'threads' | 'arcs',
+      nextVotes: number,
+      nextTestament: TestamentFilter = testamentFilter,
+    ) => {
       if (typeof window === 'undefined') {
         return;
       }
@@ -150,6 +163,13 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
       } else if (VOTE_THRESHOLDS.includes(nextVotes)) {
         url.searchParams.set('votes', String(nextVotes));
       }
+      if (nextTestament === 'ot') {
+        url.searchParams.set('hide', NT_GENRES);
+      } else if (nextTestament === 'nt') {
+        url.searchParams.set('hide', OT_GENRES);
+      } else {
+        url.searchParams.delete('hide');
+      }
       const base = import.meta.env.BASE_URL;
       const { locale } = splitLocalePath(url.pathname, base);
       const localeBase = locale === null ? base : `${base}${locale}/`;
@@ -160,7 +180,7 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
         window.dispatchEvent(new PopStateEvent('popstate'));
       }
     },
-    [core.versification],
+    [core.versification, testamentFilter],
   );
 
   // On first mount on mobile, ensure Threads or high-relevance Arcs + RV1909 are synced.
@@ -350,6 +370,17 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
                 aria-label="Relevancia mínima de conexiones"
               />
             </label>
+            <button
+              type="button"
+              className={styles.filterHelpBtn}
+              data-active={testamentFilter !== 'all'}
+              onClick={() => {
+                setFilterSheetOpen(true);
+              }}
+              aria-label="Abrir ayuda y filtros de conexiones"
+            >
+              {testamentFilter === 'all' ? 'Filtros' : testamentFilter === 'ot' ? 'Solo AT' : 'Solo NT'}
+            </button>
           </div>
 
           <div className={styles.explorerWrap}>
@@ -366,10 +397,32 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
             onSelectVerse={(nextVerse) => {
               handlePassageChange({ kind: 'verse', verse: nextVerse });
             }}
+            onOpenInConnections={(nextVerse) => {
+              const nextPassage: Passage = { kind: 'verse', verse: nextVerse };
+              setPassage(nextPassage);
+              setHeaderHidden(false);
+              setSection('conexiones');
+              syncUrl(nextPassage, 'conexiones', connectionsMode, minVotes);
+            }}
           />
         )}
 
-        {section === 'notas' && <NotesView />}
+        {section === 'notas' && (
+          <NotesView
+            currentRefOsis={toPassageOsisId(passage, core.versification)}
+            currentRefLabel={passageLabel}
+            currentVerseText={rv1909.verseText(activeVerseIndex)}
+            onOpenRef={(refOsis, targetSection) => {
+              const parsed = parsePassageOsisId(refOsis, core.versification);
+              if (parsed) {
+                setPassage(parsed);
+                setHeaderHidden(false);
+                setSection(targetSection);
+                syncUrl(parsed, targetSection, connectionsMode, minVotes);
+              }
+            }}
+          />
+        )}
 
         {section === 'ajustes' && (
           <section className={styles.readingContainer}>
@@ -641,6 +694,72 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
         versification={core.versification}
         translation={rv1909}
       />
+
+      <BottomSheet
+        open={filterSheetOpen}
+        onClose={() => {
+          setFilterSheetOpen(false);
+        }}
+        title="Filtros y guía de conexiones"
+        subtitle="Ajusta cuántas líneas ves en Arcos e Hilos"
+      >
+        <p className={styles.settingHint} style={{ marginTop: 0, marginBottom: 16 }}>
+          Cada arco o hilo une dos versículos relacionados en la Biblia. Empieza con conexiones fuertes para ver las citas principales y abre el filtro cuando quieras explorar ecos más sutiles.
+        </p>
+
+        <div className={styles.settingGroup} style={{ paddingTop: 0 }}>
+          <span className={styles.settingLabel}>Fuerza mínima del vínculo</span>
+          <div className={styles.filterGrid}>
+            {(
+              [
+                [50, 'Muy fuertes (≥50)'],
+                [20, 'Recomendado (≥20)'],
+                [4, 'Amplio (≥4)'],
+                [-Infinity, 'Todas (344.799)'],
+              ] as const
+            ).map(([votes, label]) => (
+              <button
+                key={label}
+                type="button"
+                className={styles.segBtn}
+                data-active={minVotes === votes}
+                onClick={() => {
+                  setMinVotes(votes);
+                  syncUrl(passage, section, connectionsMode, votes);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={styles.settingGroup} style={{ borderBottom: 0 }}>
+          <span className={styles.settingLabel}>Testamento visible</span>
+          <div className={styles.segmented}>
+            {(
+              [
+                ['all', 'Toda la Biblia'],
+                ['ot', 'Solo AT'],
+                ['nt', 'Solo NT'],
+              ] as const
+            ).map(([val, label]) => (
+              <button
+                key={val}
+                type="button"
+                className={styles.segBtn}
+                data-active={testamentFilter === val}
+                onClick={() => {
+                  setTestamentFilter(val);
+                  syncUrl(passage, section, connectionsMode, minVotes, val);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </BottomSheet>
     </div>
   );
 }
