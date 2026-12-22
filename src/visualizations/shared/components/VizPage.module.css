@@ -85,8 +85,9 @@
   min-block-size: 0;
   overflow: hidden;
   /* The WebGL/Canvas stage uses a warm graphite surface (#161412) in both themes,
-     so its floating legend, stats and tooltips always use warm light ink for crisp contrast. */
+     so its floating legend, stats, reading text and tooltips always use warm light ink. */
   background: #161412;
+  color: #eae4dc;
   --color-background: #161412;
   --color-surface: #201d1a;
   --color-surface-muted: #26221e;
@@ -183,7 +184,7 @@
     z-index: 2;
     inline-size: auto;
     block-size: calc(100% - var(--sheet-gap));
-    padding-block-end: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding-block-end: env(safe-area-inset-bottom, 0px);
     border-inline-start: 0;
     border-block-start: 1px solid var(--color-border);
     border-radius: 0.875rem 0.875rem 0 0;

@@ -308,11 +308,9 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
         {/* Keep Explorer mounted so the WebGL arc engine and 344,799 CSR index never reload */}
         <div
           className={styles.connectionsHost}
-          style={{ display: section === 'conexiones' ? 'block' : 'none' }}
+          style={{ display: section === 'conexiones' ? 'flex' : 'none' }}
           aria-hidden={section !== 'conexiones'}
         >
-          <Explorer core={core} />
-
           <div className={styles.mobileFilterDock} role="region" aria-label="Controles de conexiones">
             <div className={styles.modeSwitch} role="group" aria-label="Vista de conexiones">
               <button
@@ -353,6 +351,10 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
                 aria-label="Relevancia mínima de conexiones"
               />
             </label>
+          </div>
+
+          <div className={styles.explorerWrap}>
+            <Explorer core={core} />
           </div>
         </div>
 

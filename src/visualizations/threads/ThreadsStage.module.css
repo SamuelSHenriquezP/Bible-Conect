@@ -22,7 +22,7 @@
   z-index: 2;
   margin-inline: calc(-1 * var(--space-2));
   padding: var(--space-6) var(--space-2) var(--space-2);
-  background: rgb(13 13 13 / 0.92);
+  background: rgba(22, 20, 18, 0.94);
   backdrop-filter: blur(8px);
   transition:
     padding 220ms ease,

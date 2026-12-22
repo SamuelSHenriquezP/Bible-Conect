@@ -95,6 +95,8 @@
 }
 
 .connectionsHost {
+  display: flex;
+  flex-direction: column;
   position: relative;
   flex: 1 1 0;
   width: 100%;
@@ -102,43 +104,34 @@
   min-height: 0;
 }
 
+.explorerWrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+}
+
 /* Override the upstream fixed inset:0 so the visualizations live cleanly inside the editorial shell */
-.connectionsHost :global([data-view]) {
+.explorerWrap :global([data-view]) {
   position: absolute !important;
   inset: 0 !important;
 }
 
 /* On desktop, hide redundant upstream brand heading so the sub-toolbar stays sleek */
-.connectionsHost :global(header h1) {
+.explorerWrap :global(header h1) {
   display: none;
 }
 
-/* Mobile floating relevance bar at thumb zone for Conexiones */
+/* Mobile in-flow Conexiones bar: sits cleanly below topBar with zero overlap over verses or sheets */
 .mobileFilterDock {
-  position: fixed;
-  left: 16px;
-  right: 16px;
-  bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 12px);
-  z-index: 35;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 6px 12px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  box-shadow: 0 2px 12px rgba(30, 28, 26, 0.08);
-  transition:
-    opacity var(--duration-fast) var(--ease-editorial),
-    transform var(--duration-fast) var(--ease-editorial);
-}
-
-/* Fade out the floating dock when the mobile passage sheet is expanded so reading stays uncluttered */
-.connectionsHost:has([data-sheet='expanded']) .mobileFilterDock {
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(10px);
+  padding: 5px 14px;
+  background: var(--color-background);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .modeSwitch {
