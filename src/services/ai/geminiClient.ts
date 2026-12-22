@@ -286,6 +286,82 @@ export async function testGeminiConnection(
   }
 }
 
+export interface AvailableGeminiModel {
+  readonly id: string;
+  readonly displayName: string;
+}
+
+interface ModelsListResponse {
+  readonly models?: readonly {
+    readonly name?: string;
+    readonly displayName?: string;
+    readonly supportedGenerationMethods?: readonly string[];
+  }[];
+}
+
+export async function listAvailableGeminiModels(
+  apiKey: string,
+  signal?: AbortSignal,
+): Promise<readonly AvailableGeminiModel[]> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new GeminiClientError('offline', 'Sin conexión para consultar tus modelos disponibles.');
+  }
+  const trimmed = apiKey.trim();
+  if (!trimmed) {
+    throw new GeminiClientError('missing_key', 'Pega primero tu clave API de Gemini.');
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(trimmed)}`,
+      { ...(signal !== undefined ? { signal } : {}) },
+    );
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new GeminiClientError('aborted', 'Consulta cancelada.');
+    }
+    throw new GeminiClientError('network', 'No se pudo consultar la lista de modelos de Gemini.');
+  }
+
+  if (!response.ok) {
+    if (response.status === 400 || response.status === 401 || response.status === 403) {
+      throw new GeminiClientError('invalid_key', 'La clave API no es válida o no tiene permisos.');
+    }
+    throw new GeminiClientError(
+      'network',
+      `Error al listar modelos (HTTP ${String(response.status)}).`,
+    );
+  }
+
+  const data = (await response.json()) as ModelsListResponse;
+  const items: AvailableGeminiModel[] = [];
+  for (const m of data.models ?? []) {
+    const methods = m.supportedGenerationMethods ?? [];
+    if (!methods.includes('generateContent') || !m.name) {
+      continue;
+    }
+    const id = m.name.replace(/^models\//, '');
+    if (!id.toLowerCase().includes('gemini')) {
+      continue;
+    }
+    items.push({
+      id,
+      displayName: m.displayName?.trim() || id,
+    });
+  }
+
+  // Prioritize Flash / Flash-Lite / Hydrogen models (best for free tier & speed).
+  const rank = (id: string) => {
+    const lower = id.toLowerCase();
+    if (lower.includes('flash-lite')) return 0;
+    if (lower.includes('flash')) return 1;
+    if (lower.includes('hydrogen')) return 2;
+    return 3;
+  };
+  return items.sort((a, b) => rank(a.id) - rank(b.id) || b.id.localeCompare(a.id));
+}
+
 export async function generateRawJson<T>(params: {
   readonly prompt: string;
   readonly signal?: AbortSignal | undefined;

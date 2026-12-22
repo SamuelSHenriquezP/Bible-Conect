@@ -14,11 +14,13 @@ import type { OriginalWordsDataset } from '../../words/load-original-words.ts';
 import { VOTE_THRESHOLDS } from '../../visualizations/shared/link-filter.ts';
 import { Explorer } from '../../app/Explorer.tsx';
 import {
+  listAvailableGeminiModels,
   readGeminiApiKey,
   readGeminiModel,
   saveGeminiApiKey,
   saveGeminiModel,
   testGeminiConnection,
+  type AvailableGeminiModel,
 } from '../../services/ai/geminiClient.ts';
 import { clearAiCache, getStorageStats } from '../../services/storage/db.ts';
 import type { StorageStats } from '../../services/storage/types.ts';
@@ -94,6 +96,8 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
   const [geminiModel, setGeminiModel] = useState<string>(() => readGeminiModel());
   const [testingApi, setTestingApi] = useState(false);
   const [apiStatus, setApiStatus] = useState<{ readonly ok: boolean; readonly message: string } | null>(null);
+  const [loadingModels, setLoadingModels] = useState(false);
+  const [availableModels, setAvailableModels] = useState<readonly AvailableGeminiModel[]>([]);
   const [storageStats, setStorageStats] = useState<StorageStats | null>(null);
   const lastScrollY = useRef(0);
 
@@ -548,12 +552,62 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
                   >
                     {testingApi ? 'Probando…' : 'Probar conexión'}
                   </button>
-                  {apiStatus && (
-                    <span className={apiStatus.ok ? styles.statusOk : styles.statusErr}>
-                      {apiStatus.message}
-                    </span>
-                  )}
+                  <button
+                    type="button"
+                    className={styles.actionBtn}
+                    disabled={loadingModels}
+                    onClick={() => {
+                      setLoadingModels(true);
+                      setApiStatus(null);
+                      void listAvailableGeminiModels(apiKey)
+                        .then((models) => {
+                          setAvailableModels(models);
+                          setApiStatus({
+                            ok: true,
+                            message: `${String(models.length)} modelos disponibles. Toca uno para seleccionarlo.`,
+                          });
+                        })
+                        .catch((err: unknown) => {
+                          setApiStatus({
+                            ok: false,
+                            message:
+                              err instanceof Error
+                                ? err.message
+                                : 'No se pudieron consultar los modelos.',
+                          });
+                        })
+                        .finally(() => {
+                          setLoadingModels(false);
+                        });
+                    }}
+                  >
+                    {loadingModels ? 'Consultando…' : 'Ver modelos de mi clave'}
+                  </button>
                 </div>
+                {apiStatus && (
+                  <span className={apiStatus.ok ? styles.statusOk : styles.statusErr}>
+                    {apiStatus.message}
+                  </span>
+                )}
+                {availableModels.length > 0 && (
+                  <div className={styles.modelsList} role="group" aria-label="Modelos Gemini disponibles">
+                    {availableModels.slice(0, 12).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className={styles.modelChip}
+                        data-active={geminiModel === m.id}
+                        title={m.displayName}
+                        onClick={() => {
+                          setGeminiModel(m.id);
+                          saveGeminiModel(m.id);
+                        }}
+                      >
+                        {m.id}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <p className={styles.settingHint}>
                 Tu clave jamás se incluye en el código ni se envía a ningún servidor intermedio; se guarda únicamente en localStorage.
