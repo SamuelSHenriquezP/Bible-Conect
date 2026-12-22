@@ -69,7 +69,7 @@ export const de: LocaleMessages = {
     'ein Kolumnentitel aus drei weiteren und ein verirrtes Zeichen aus 2. Samuel 20,26; kein ' +
     'Wort wurde verändert.',
   'attribution.rv1909':
-    'Bibeltext: Reina-Valera 1909 (RV1909), gemeinfrei. Konservative orthografische ' +
+    'Bibeltext: Reina-Valera 1909 (normalizada), RV1909, gemeinfrei. Konservative orthografische ' +
     'Normalisierung veralteter Akzente ohne Änderung von Wortschatz oder Grammatik.',
   'attribution.vbl':
     'Bibeltext: Versión Biblia Libre (VBL), © 2018–2020 Jonathan Gallagher und Shelly Barrios ' +

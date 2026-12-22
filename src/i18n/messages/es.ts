@@ -65,7 +65,7 @@ export const es: LocaleMessages = {
     '228 versículos, un titulillo en otros tres y un carácter suelto en 2 Samuel 20:26; no se ' +
     'alteró ninguna palabra.',
   'attribution.rv1909':
-    'Texto bíblico: Reina-Valera 1909 (RV1909), dominio público. Normalización ortográfica ' +
+    'Texto bíblico: Reina-Valera 1909 (normalizada), RV1909, dominio público. Normalización ortográfica ' +
     'conservadora de tildes arcaicas sin alterar vocabulario ni gramática clásica.',
   'attribution.vbl':
     'Texto bíblico: Versión Biblia Libre (VBL), © 2018–2020 Jonathan Gallagher y Shelly ' +

@@ -42,6 +42,6 @@ describe('the genre palette', () => {
   });
 
   it('draws on the dark surface the app uses', () => {
-    expect(VIZ_SURFACE).toBe('#0d0d0d');
+    expect(VIZ_SURFACE).toBe('#161412');
   });
 });

@@ -80,19 +80,19 @@ export interface SiteCopy {
 
 export const SITE_COPY: Readonly<Record<LocaleId, SiteCopy>> = {
   en: {
-    siteName: 'Bible Cross-References',
+    siteName: 'Bible Conect',
     hreflang: 'en',
     ogLocale: 'en_US',
     pages: {
       main: {
-        title: 'Bible Cross-References',
+        title: 'Bible Conect',
         description:
-          'Explore all 344,799 Bible cross-references: every verse on one line with its links as arcs, and every chapter with threads to where its verses connect.',
+          'A minimalist, Spanish-first Bible study app: 344,799 cross-references, the Reina-Valera 1909 text, the original languages, and offline use.',
         noscript:
-          'Bible Cross-References draws the 344,799 cross-references between the verses of the Bible. It needs JavaScript to run.',
+          'Bible Conect draws the 344,799 cross-references between the verses of the Bible. It needs JavaScript to run.',
       },
       threads: {
-        title: 'Threads · Bible Cross-References',
+        title: 'Threads · Bible Conect',
         description:
           "Read any chapter of the Bible while threads show where each verse's cross-references land, from Genesis to Revelation.",
         noscript:
@@ -100,8 +100,8 @@ export const SITE_COPY: Readonly<Record<LocaleId, SiteCopy>> = {
       },
     },
     manifest: {
-      name: 'Bible Cross-References',
-      shortName: 'Cross-Refs',
+      name: 'Bible Conect',
+      shortName: 'Bible Conect',
       description:
         'Every cross-reference in the Bible, drawn as arcs, and every chapter with its threads.',
     },

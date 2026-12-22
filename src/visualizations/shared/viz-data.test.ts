@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { crossReferencesDatasetPath } from '../../core/datasets/paths.ts';
+import {
+  crossReferencesDatasetPath,
+  originalWordsDatasetPath,
+  translationDatasetPath,
+} from '../../core/datasets/paths.ts';
+import { DEFAULT_TRANSLATION_ID } from '../../translations/registry.ts';
 import {
   createCrossReferenceColumns,
   createTranslationFile,
@@ -153,17 +158,12 @@ describe('the original words', () => {
 });
 
 describe('sharedDatasetPaths', () => {
-  it('names the links and no translation, because the worker serves every language', () => {
+  it('precaches the links, default Bible and original words for offline reading', () => {
     expect(sharedDatasetPaths()).toEqual([
       crossReferencesDatasetPath(vizCrossReferenceSource().id),
+      translationDatasetPath(DEFAULT_TRANSLATION_ID),
+      originalWordsDatasetPath('stepbible'),
     ]);
-  });
-
-  it('names nothing under the translations directory', () => {
-    // The point of the list, said as a property rather than as the value above: whichever
-    // translation became the default, precaching it would push one language's Bible onto
-    // readers of the other five.
-    expect(sharedDatasetPaths().some((path) => path.includes('translations/'))).toBe(false);
   });
 
   it('draws the source that is on by default', () => {

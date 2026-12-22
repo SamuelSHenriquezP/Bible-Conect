@@ -1,5 +1,5 @@
 import type { TranslationId } from '../core/datasets/ids.ts';
-import type { LocaleId } from '../i18n/locale-id.ts';
+import { DEFAULT_LOCALE_ID, type LocaleId } from '../i18n/locale-id.ts';
 import { LOCALE_TAGS } from '../i18n/locale-tags.ts';
 import { DEFAULT_TRANSLATION_ID, TRANSLATION_MANIFESTS } from './registry.ts';
 
@@ -15,6 +15,9 @@ import { DEFAULT_TRANSLATION_ID, TRANSLATION_MANIFESTS } from './registry.ts';
 export function defaultTranslationFor(localeId: LocaleId): TranslationId {
   const base = (tag: string): string => tag.toLowerCase().split('-')[0] ?? '';
   const tag = base(LOCALE_TAGS[localeId].tag);
+  if (tag === base(LOCALE_TAGS[DEFAULT_LOCALE_ID].tag)) {
+    return DEFAULT_TRANSLATION_ID;
+  }
   if (tag === 'es') {
     return 'rv1909';
   }

@@ -26,14 +26,15 @@ const DEVICE = currentInstallPlatform();
  */
 let showGuide: (() => void) | null = null;
 
-/** The footer's entry point: see `InstallGuideDialog` for what it opens. */
-export function InstallLink() {
+/** Opens the shared installation guide from the footer or reading settings. */
+export function InstallLink({ variant = 'footer' }: { readonly variant?: 'footer' | 'settings' }) {
   const { t } = useLocalization();
+  const inFooter = variant === 'footer';
   return (
     <button
       type="button"
-      className={styles.trigger}
-      // Named here, not by the word beside the arrow: on phones the arrow stands on its own.
+      className={inFooter ? styles.trigger : `${styles.trigger} ${styles.settingsTrigger}`}
+      // On phones the footer button shows only its icon.
       title={t('install.link')}
       aria-label={t('install.link')}
       onClick={() => {
@@ -41,7 +42,9 @@ export function InstallLink() {
       }}
     >
       <InstallIcon />
-      <span className={styles.triggerLabel}>{t('install.linkLabel')}</span>
+      <span className={inFooter ? styles.triggerLabel : undefined}>
+        {t(inFooter ? 'install.linkLabel' : 'install.link')}
+      </span>
     </button>
   );
 }

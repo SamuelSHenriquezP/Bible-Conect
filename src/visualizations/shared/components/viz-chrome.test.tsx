@@ -99,7 +99,7 @@ describe('grouping the translations by language', () => {
     const registryOrder = [
       ...new Set(TRANSLATION_MANIFESTS.map(({ language }) => language.toLowerCase().split('-')[0])),
     ];
-    expect(order('en')).toEqual(registryOrder);
+    expect(order('en')).toEqual(['en', ...registryOrder.filter((tag) => tag !== 'en')]);
     expect(order('pt-BR')).toEqual(['pt', ...registryOrder.filter((tag) => tag !== 'pt')]);
   });
 
@@ -129,7 +129,9 @@ describe('grouping the translations by language', () => {
 
   it('leaves the order alone when the browser and the interface agree', () => {
     expect(order('en', ['en-US'])).toEqual(order('en'));
-    expect(order('pt-BR', ['en-US', 'pt-BR'])).toEqual(order('pt-BR'));
+    expect(order('pt-BR', ['pt-BR'])).toEqual(order('pt-BR'));
+    // A browser that also asks for English lifts it above the languages it did not ask for.
+    expect(order('pt-BR', ['en-US', 'pt-BR']).slice(0, 2)).toEqual(['pt', 'en']);
   });
 
   it('groups every translation exactly once', () => {
@@ -178,9 +180,9 @@ describe('TranslationMenu', () => {
     expect([...headings].map((heading) => heading.textContent)).toEqual([
       'English',
       'Deutsch',
+      'Español',
       'Português',
       'Italiano',
-      'Español',
     ]);
   });
 
@@ -328,10 +330,11 @@ describe('Credits', () => {
 });
 
 describe('SiteFooter', () => {
-  it('points at the author’s site and the source code', () => {
+  it('names the app and points at the upstream project it is based on', () => {
     render(<SiteFooter />);
-    expect(screen.getByRole('link', { name: 'trekhleb.dev' })).toBeDefined();
-    expect(screen.getByRole('link', { name: /Source code on GitHub/ })).toBeDefined();
+    expect(screen.getByRole('contentinfo').textContent).toContain('Bible Conect');
+    const source = screen.getByRole('link', { name: /trekhleb\/bible-cross-references/ });
+    expect(source.getAttribute('href')).toBe('https://github.com/trekhleb/bible-cross-references');
   });
 
   it('carries the year, so the notice does not go stale', () => {

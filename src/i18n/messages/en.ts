@@ -79,7 +79,7 @@ export const en = {
     'a running head out of three and a stray character out of 2 Samuel 20:26; no word was ' +
     'altered.',
   'attribution.rv1909':
-    'Scripture text: Reina-Valera 1909 (RV1909), public domain. Conservative orthography ' +
+    'Scripture text: Reina-Valera 1909 (normalizada), RV1909, public domain. Conservative orthography ' +
     'normalization of obsolete 1909 accent marks without altering classical vocabulary or grammar.',
   'attribution.vbl':
     'Scripture text: Versión Biblia Libre (VBL), © 2018–2020 Jonathan Gallagher y Shelly ' +

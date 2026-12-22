@@ -38,6 +38,22 @@
   text-decoration: underline;
 }
 
+.settingsTrigger {
+  min-block-size: 44px;
+  margin: 0;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.settingsTrigger::before {
+  content: none;
+}
+
+.settingsTrigger svg {
+  margin-inline-end: 0.5em;
+}
+
 /* Already installed: the invitation has been taken, so it goes. The dialog stays reachable at
    #install, which is all the installed app would ever need it for. */
 @media (display-mode: standalone),

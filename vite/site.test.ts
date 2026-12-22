@@ -16,13 +16,13 @@ import { SITE_PAGE_IDS, SITE_PAGE_PATHS } from '../src/i18n/site-copy.ts';
 
 describe('the site', () => {
   it('is published under its own path of a shared domain', () => {
-    expect(DEPLOY_BASE).toBe('/bible-cross-references/');
+    expect(DEPLOY_BASE).toBe('/');
     expect(SITE_URL.endsWith(DEPLOY_BASE)).toBe(true);
     expect(SITE_URL.startsWith('https://')).toBe(true);
   });
 
   it('names itself and its author', () => {
-    expect(SITE_NAME).toBe('Bible Cross-References');
+    expect(SITE_NAME).toBe('Bible Conect');
     expect(AUTHOR.name).toBeTruthy();
     expect(AUTHOR.url.startsWith('https://')).toBe(true);
     for (const page of PAGE_LIST) {

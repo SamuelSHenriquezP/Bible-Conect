@@ -69,7 +69,7 @@ const DEFAULTS: UrlState = {
   ref: null,
   minVotes: 4,
   hidden: [],
-  translation: 'bsb',
+  translation: DEFAULT_TRANSLATION_ID,
   locale: 'en',
 };
 
@@ -152,7 +152,7 @@ const SAVED: readonly (readonly [string, Partial<UrlState>])[] = [
   // language is enough, and the Bible follows.
   ['/bible-cross-references/?lang=de', { locale: 'de', translation: 'luther1912' }],
   ['/bible-cross-references/?lang=it', { locale: 'it', translation: 'riveduta1927' }],
-  ['/bible-cross-references/?lang=es', { locale: 'es', translation: 'vbl' }],
+  ['/bible-cross-references/?lang=es', { locale: 'es', translation: 'rv1909' }],
   ['/bible-cross-references/?lang=uk', { locale: 'uk' }],
   [
     '/bible-cross-references/threads/?lang=pt&ref=John.3.16',
@@ -177,14 +177,14 @@ const SAVED: readonly (readonly [string, Partial<UrlState>])[] = [
   ['/bible-cross-references/pt/?t=kjv', { locale: 'pt', translation: 'kjv' }],
   ['/bible-cross-references/de/', { locale: 'de', translation: 'luther1912' }],
   ['/bible-cross-references/it/', { locale: 'it', translation: 'riveduta1927' }],
-  ['/bible-cross-references/es/', { locale: 'es', translation: 'vbl' }],
+  ['/bible-cross-references/es/', { locale: 'es', translation: 'rv1909' }],
   [
     '/bible-cross-references/de/threads/',
     { view: 'threads', locale: 'de', translation: 'luther1912' },
   ],
   [
     '/bible-cross-references/es/?ref=John.3.16',
-    { ref: 'John.3.16', locale: 'es', translation: 'vbl' },
+    { ref: 'John.3.16', locale: 'es', translation: 'rv1909' },
   ],
   ['/bible-cross-references/uk/', { locale: 'uk' }],
   ['/bible-cross-references/uk', { locale: 'uk' }],

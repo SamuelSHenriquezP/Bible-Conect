@@ -65,7 +65,7 @@ export const it: LocaleMessages = {
     'tolta da 228 versetti, un titolo corrente da altri tre e un carattere spurio da 2 Samuele ' +
     '20:26; nessuna parola è stata cambiata.',
   'attribution.rv1909':
-    'Testo biblico: Reina-Valera 1909 (RV1909), pubblico dominio. Normalizzazione ortografica ' +
+    'Testo biblico: Reina-Valera 1909 (normalizada), RV1909, pubblico dominio. Normalizzazione ortografica ' +
     'conservativa degli accenti arcaici senza alterare il lessico o la grammatica.',
   'attribution.vbl':
     'Testo biblico: Versión Biblia Libre (VBL), © 2018–2020 Jonathan Gallagher e Shelly Barrios ' +

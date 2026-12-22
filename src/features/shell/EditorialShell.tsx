@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, use } from 'react';
 import { formatPassage, parsePassageOsisId, toPassageOsisId, type Passage } from '../../core/bible/passage.ts';
 import { esBooks } from '../../i18n/books/es.ts';
 import { setActiveLocale } from '../../i18n/locale-choice.ts';
+import { splitLocalePath } from '../../i18n/locale-path.ts';
+import { InstallLink } from '../../shared/ui/InstallGuide.tsx';
 import {
   originalWordsIfLoaded,
   originalWordsLoader,
@@ -150,9 +152,11 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
         url.searchParams.set('votes', String(nextVotes));
       }
       const base = import.meta.env.BASE_URL;
-      const targetPath = nextMode === 'threads' ? `${base}threads/` : base;
-      const nextHref = `${targetPath}?${url.searchParams.toString().replaceAll('%2C', ',')}`;
-      if (nextHref !== `${window.location.pathname}${window.location.search}`) {
+      const { locale } = splitLocalePath(url.pathname, base);
+      const localeBase = locale === null ? base : `${base}${locale}/`;
+      const targetPath = nextMode === 'threads' ? `${localeBase}threads/` : localeBase;
+      const nextHref = `${targetPath}?${url.searchParams.toString().replaceAll('%2C', ',')}${url.hash}`;
+      if (nextHref !== `${url.pathname}${window.location.search}${url.hash}`) {
         window.history.replaceState(null, '', nextHref);
         window.dispatchEvent(new PopStateEvent('popstate'));
       }
@@ -369,9 +373,7 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
         {section === 'ajustes' && (
           <section className={styles.readingContainer}>
             <h1 className={styles.chapterTitle}>Ajustes de lectura</h1>
-            <p className={styles.chapterMeta}>
-              Diseño editorial minimalista · Funciona 100% offline tras la primera carga.
-            </p>
+            <InstallLink variant="settings" />
 
             <div className={styles.settingGroup}>
               <span className={styles.settingLabel}>Tema de superficie</span>

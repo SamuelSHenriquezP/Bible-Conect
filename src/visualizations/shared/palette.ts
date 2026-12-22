@@ -8,16 +8,16 @@ export const VIZ_SURFACE = '#161412';
  * restrained slate/sage/indigo tones for NT — zero neon rainbow saturation.
  */
 export const GENRE_COLORS: Readonly<Record<GenreId, string>> = {
-  law: '#B5634D',
-  history: '#C27D52',
-  poetry: '#B8924C',
-  'major-prophets': '#9E5A63',
-  'minor-prophets': '#8C8A52',
-  gospels: '#4F7A8C',
-  acts: '#5A8572',
-  'pauline-epistles': '#5D7396',
-  'general-epistles': '#6B8B83',
-  revelation: '#886E99',
+  law: '#b5634d',
+  history: '#c27d52',
+  poetry: '#b8924c',
+  'major-prophets': '#9e5a63',
+  'minor-prophets': '#8c8a52',
+  gospels: '#4f7a8c',
+  acts: '#5a8572',
+  'pauline-epistles': '#5d7396',
+  'general-epistles': '#6b8b83',
+  revelation: '#886e99',
 };
 
 export type Rgb = readonly [red: number, green: number, blue: number];

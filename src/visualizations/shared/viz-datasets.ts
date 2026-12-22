@@ -1,4 +1,8 @@
-import { crossReferencesDatasetPath, translationDatasetPath } from '../../core/datasets/paths.ts';
+import {
+  crossReferencesDatasetPath,
+  originalWordsDatasetPath,
+  translationDatasetPath,
+} from '../../core/datasets/paths.ts';
 import { CROSS_REFERENCE_SOURCE_MANIFESTS } from '../../cross-references/registry.ts';
 import type { CrossReferenceSourceManifest } from '../../cross-references/source-manifest.ts';
 import { DEFAULT_TRANSLATION_ID } from '../../translations/registry.ts';
@@ -15,12 +19,12 @@ export function vizCrossReferenceSource(): CrossReferenceSourceManifest {
 }
 
 /**
- * The datasets precached by the Service Worker on first install: the 344,799 cross-references
- * and the default normalized RV1909 text so the PWA works 100% offline immediately.
+ * The datasets precached for the default reading experience, including the Original section.
  */
 export function sharedDatasetPaths(): readonly string[] {
   return [
     crossReferencesDatasetPath(vizCrossReferenceSource().id),
     translationDatasetPath(DEFAULT_TRANSLATION_ID),
+    originalWordsDatasetPath('stepbible'),
   ];
 }

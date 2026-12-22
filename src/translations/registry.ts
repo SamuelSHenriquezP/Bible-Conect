@@ -15,7 +15,8 @@ const TRANSLATIONS: Readonly<Record<TranslationId, TranslationManifest>> = {
       publicDomain: true,
     },
     attribution:
-      'Texto bíblico: Reina-Valera 1909 (dominio público). Normalización ortográfica conservadora de tildes arcaicas sin alterar vocabulario ni gramática clásica.',
+      'Scripture text: Reina-Valera 1909 (normalizada), RV1909, public domain. Conservative orthography ' +
+      'normalization of obsolete 1909 accent marks without altering classical vocabulary or grammar.',
     homepage: 'https://es.wikipedia.org/wiki/Reina-Valera#Reina-Valera_1909',
     access: 'bundled',
   },

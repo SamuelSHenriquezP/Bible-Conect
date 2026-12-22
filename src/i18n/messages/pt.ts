@@ -66,7 +66,7 @@ export const pt: LocaleMessages = {
     'retirados de 228 versículos, um cabeçalho de página de três e um caractere solto de ' +
     '2 Samuel 20:26; nenhuma palavra foi alterada.',
   'attribution.rv1909':
-    'Texto bíblico: Reina-Valera 1909 (RV1909), domínio público. Normalização ortográfica ' +
+    'Texto bíblico: Reina-Valera 1909 (normalizada), RV1909, domínio público. Normalização ortográfica ' +
     'conservadora de acentos antigos sem alterar o vocabulário ou a gramática clássica.',
   'attribution.vbl':
     'Texto bíblico: Versión Biblia Libre (VBL), © 2018–2020 Jonathan Gallagher y Shelly Barrios ' +
