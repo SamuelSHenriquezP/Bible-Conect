@@ -56,8 +56,7 @@ function readPassageFromUrl(core: VizCore): Passage {
       }
     }
   }
-  const john19 = core.versification.indexOf({ book: 'John', chapter: 19, verse: 30 });
-  return john19 !== undefined ? { kind: 'verse', verse: john19 } : { kind: 'chapter', book: 'John', chapter: 19 };
+  return { kind: 'chapter', book: 'John', chapter: 19 };
 }
 
 function isMobileViewport(): boolean {

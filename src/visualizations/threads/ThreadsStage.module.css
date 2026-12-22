@@ -21,9 +21,9 @@
   inset-block-start: 0;
   z-index: 2;
   margin-inline: calc(-1 * var(--space-2));
-  padding: var(--space-6) var(--space-2) var(--space-2);
-  background: rgba(22, 20, 18, 0.94);
-  backdrop-filter: blur(8px);
+  padding: var(--space-4) var(--space-2) var(--space-2);
+  background: var(--color-background);
+  border-bottom: 1px solid var(--color-border);
   transition:
     padding 220ms ease,
     box-shadow 220ms ease;
@@ -157,18 +157,18 @@
 }
 
 .verse:hover {
-  background: rgb(236 235 230 / 0.04);
+  background: var(--color-surface-elevated);
 }
 
 /* The passage a link pointed at in the panel refers to: quieter than the selected verse. */
 .verse[data-linked='true'] {
-  background: rgb(236 235 230 / 0.035);
-  box-shadow: inset 2px 0 0 var(--color-text-muted);
+  background: var(--color-accent-slate-soft);
+  box-shadow: inset 2px 0 0 var(--color-accent-secondary);
 }
 
 .verse[data-selected='true'] {
-  background: var(--color-surface-muted);
-  box-shadow: inset 2px 0 0 var(--color-text);
+  background: var(--color-accent-soft);
+  box-shadow: inset 2px 0 0 var(--color-accent);
 }
 
 .number {
@@ -190,8 +190,8 @@
 .text {
   overflow-wrap: break-word;
   font-family: var(--font-serif);
-  font-size: 1.125rem;
-  line-height: 1.65;
+  font-size: var(--reading-font-size);
+  line-height: var(--reading-line-height);
 }
 
 .omitted {
@@ -320,23 +320,27 @@
 
 @media (max-width: 47.99rem) {
   .stage {
-    grid-template-columns: minmax(0, 1fr) 3.5rem;
+    grid-template-columns: minmax(0, 1fr) 2.75rem;
   }
 
   .reading {
-    padding: 0 var(--space-2) var(--space-6) var(--space-3);
+    padding: 0 var(--space-2) var(--space-8) 18px;
   }
 
   .chapterHeader {
-    padding-block-start: var(--space-4);
+    position: static;
+    padding-block: 10px 8px;
+    border-bottom: 1px solid var(--color-border);
+    margin-bottom: 8px;
+  }
+
+  .title {
+    font-size: 1.35rem;
+    margin: 2px 0 6px;
   }
 
   .verse {
     grid-template-columns: 1.5rem minmax(0, 1fr) 1.5rem;
-    padding-inline: var(--space-1);
-  }
-
-  .text {
-    font-size: 1.0625rem;
+    padding: 6px 4px;
   }
 }

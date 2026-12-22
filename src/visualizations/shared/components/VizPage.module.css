@@ -84,8 +84,13 @@
   min-inline-size: 0;
   min-block-size: 0;
   overflow: hidden;
-  /* The WebGL/Canvas stage uses a warm graphite surface (#161412) in both themes,
-     so its floating legend, stats, reading text and tooltips always use warm light ink. */
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+/* Only the WebGL Arcs view uses a dark graphite canvas in both themes,
+   so its floating legend, stats and tooltips use warm light ink. */
+:global([data-view='arcs']) .stage {
   background: #161412;
   color: #eae4dc;
   --color-background: #161412;
