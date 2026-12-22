@@ -115,9 +115,9 @@ export function prepareRv1909(inputPath = resolveInputPath(), outputPath = OUTPU
     attribution:
       'Texto bíblico: Reina-Valera 1909 (dominio público). Normalización ortográfica conservadora de tildes arcaicas (á, é, ó, fué, fuí, dió, vió, ví, fé, tí) sin alterar vocabulario ni gramática.',
     provenance: {
-      url: 'local://data-local/SpaRV.json',
+      url: 'local://data/raw/SpaRV.json',
       sha256,
-      retrievedAt: new Date().toISOString().slice(0, 10),
+      retrievedAt: '2026-12-22',
       snapshotDate: '1909-01-01',
     },
     notices: [

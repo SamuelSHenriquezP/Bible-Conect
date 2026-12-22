@@ -1,0 +1,2 @@
+# Preserve exact raw dataset bytes across Windows and Linux so SHA-256 checksums never drift.
+data/raw/** -text
