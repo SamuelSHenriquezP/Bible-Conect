@@ -251,7 +251,7 @@ export function OriginalView({
             <span className={styles.langBadge}>{isHebrew ? 'Hebreo · RTL' : 'Griego · LTR'}</span>
           </div>
           <p className={styles.meta}>
-            Reina-Valera 1909 (normalizada)
+            {translation.manifest.name}
             {masoretic?.shifted && masoretic.note ? ` · ${masoretic.note}` : ''}
           </p>
 

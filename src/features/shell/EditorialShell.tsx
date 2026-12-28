@@ -1,18 +1,25 @@
-import { useCallback, useEffect, useMemo, useRef, useState, use } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition, use } from 'react';
 import { formatPassage, parsePassageOsisId, toPassageOsisId, type Passage } from '../../core/bible/passage.ts';
+import { isTranslationId, type TranslationId } from '../../core/datasets/ids.ts';
+import { translationDatasetPath } from '../../core/datasets/paths.ts';
 import { esBooks } from '../../i18n/books/es.ts';
 import { setActiveLocale } from '../../i18n/locale-choice.ts';
 import { splitLocalePath } from '../../i18n/locale-path.ts';
+import { TRANSLATION_PREFERENCE } from '../../shared/lib/preference-keys.ts';
+import { readPreference, writePreference } from '../../shared/lib/preferences.ts';
 import { InstallLink } from '../../shared/ui/InstallGuide.tsx';
+import { TRANSLATION_MANIFESTS } from '../../translations/registry.ts';
 import {
   originalWordsIfLoaded,
   originalWordsLoader,
+  resetTranslation,
   translationLoader,
   type VizCore,
 } from '../../visualizations/shared/viz-data.ts';
 import type { OriginalWordsDataset } from '../../words/load-original-words.ts';
 import { VOTE_THRESHOLDS } from '../../visualizations/shared/link-filter.ts';
 import { Explorer } from '../../app/Explorer.tsx';
+import { cacheDatasets } from '../../app/register-offline-cache.ts';
 import {
   listAvailableGeminiModels,
   readGeminiApiKey,
@@ -66,6 +73,20 @@ function readPassageFromUrl(core: VizCore): Passage {
   return { kind: 'chapter', book: 'John', chapter: 19 };
 }
 
+function readInitialTranslation(): TranslationId {
+  if (typeof window !== 'undefined') {
+    const param = new URL(window.location.href).searchParams.get('t');
+    if (param !== null && isTranslationId(param)) {
+      return param;
+    }
+    const stored = readPreference(TRANSLATION_PREFERENCE);
+    if (stored !== null && isTranslationId(stored)) {
+      return stored;
+    }
+  }
+  return 'rv1909';
+}
+
 function isMobileViewport(): boolean {
   return typeof window !== 'undefined' && window.innerWidth < 768;
 }
@@ -78,6 +99,9 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
   const settings = useEditorialSettings();
   const [section, setSection] = useState<AppSection>(readInitialSection);
   const [passage, setPassage] = useState<Passage>(() => readPassageFromUrl(core));
+  const [translationId, setTranslationId] = useState<TranslationId>(readInitialTranslation);
+  const [isSwitchingTranslation, startTranslationTransition] = useTransition();
+  const [translationSwitchError, setTranslationSwitchError] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [headerHidden, setHeaderHidden] = useState(false);
   const [connectionsMode, setConnectionsMode] = useState<'threads' | 'arcs'>(() =>
@@ -140,9 +164,9 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
     document.documentElement.lang = 'es';
   }, []);
 
-  const rv1909 = use(translationLoader('rv1909').load());
+  const activeTranslation = use(translationLoader(translationId).load());
 
-  // Sync URL query params (?ref=, ?section=, ?votes=, ?hide=) and notify upstream Explorer via popstate.
+  // Sync URL query params (?ref=, ?t=, ?section=, ?votes=, ?hide=) and notify upstream Explorer via popstate.
   const syncUrl = useCallback(
     (
       nextPassage: Passage,
@@ -150,13 +174,14 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
       nextMode: 'threads' | 'arcs',
       nextVotes: number,
       nextTestament: TestamentFilter = testamentFilter,
+      nextTranslation: TranslationId = translationId,
     ) => {
       if (typeof window === 'undefined') {
         return;
       }
       const url = new URL(window.location.href);
       url.searchParams.set('ref', toPassageOsisId(nextPassage, core.versification));
-      url.searchParams.set('t', 'rv1909');
+      url.searchParams.set('t', nextTranslation);
       if (nextSection === 'conexiones') {
         url.searchParams.delete(SECTION_PARAM);
       } else {
@@ -184,24 +209,31 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
         window.dispatchEvent(new PopStateEvent('popstate'));
       }
     },
-    [core.versification, testamentFilter],
+    [core.versification, testamentFilter, translationId],
   );
 
-  // On first mount on mobile, ensure Threads or high-relevance Arcs + RV1909 are synced.
+  // On first mount on mobile, ensure Threads or high-relevance Arcs + active translation are synced.
   useEffect(() => {
-    syncUrl(passage, section, connectionsMode, minVotes);
+    syncUrl(passage, section, connectionsMode, minVotes, testamentFilter, translationId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Listen to browser navigation or upstream Explorer passage changes to keep `?ref=` synchronized.
+  // Listen to browser navigation or upstream Explorer passage/translation changes to keep URL synchronized.
   useEffect(() => {
     const onPopState = () => {
-      const ref = new URL(window.location.href).searchParams.get('ref');
+      const params = new URL(window.location.href).searchParams;
+      const ref = params.get('ref');
       if (ref) {
         const parsed = parsePassageOsisId(ref, core.versification);
         if (parsed) {
           setPassage(parsed);
         }
+      }
+      const tParam = params.get('t');
+      if (tParam && isTranslationId(tParam)) {
+        startTranslationTransition(() => {
+          setTranslationId(tParam);
+        });
       }
     };
     window.addEventListener('popstate', onPopState);
@@ -209,6 +241,28 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
       window.removeEventListener('popstate', onPopState);
     };
   }, [core.versification]);
+
+  const handleSelectTranslation = (nextId: TranslationId) => {
+    if (nextId === translationId) {
+      return;
+    }
+    setTranslationSwitchError(null);
+    startTranslationTransition(async () => {
+      try {
+        await translationLoader(nextId).load();
+      } catch {
+        resetTranslation(nextId);
+        setTranslationSwitchError(
+          'No se pudo descargar esta traducción (verifica tu conexión la primera vez).',
+        );
+        return;
+      }
+      writePreference(TRANSLATION_PREFERENCE, nextId);
+      cacheDatasets([translationDatasetPath(nextId)]);
+      setTranslationId(nextId);
+      syncUrl(passage, section, connectionsMode, minVotes, testamentFilter, nextId);
+    });
+  };
 
   const handlePassageChange = (next: Passage) => {
     setPassage(next);
@@ -396,7 +450,7 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
           <OriginalView
             verseIndex={activeVerseIndex}
             versification={core.versification}
-            translation={rv1909}
+            translation={activeTranslation}
             stepDataset={originalWords}
             onSelectVerse={(nextVerse) => {
               handlePassageChange({ kind: 'verse', verse: nextVerse });
@@ -415,7 +469,7 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
           <NotesView
             currentRefOsis={toPassageOsisId(passage, core.versification)}
             currentRefLabel={passageLabel}
-            currentVerseText={rv1909.verseText(activeVerseIndex)}
+            currentVerseText={activeTranslation.verseText(activeVerseIndex)}
             onOpenRef={(refOsis, targetSection) => {
               const parsed = parsePassageOsisId(refOsis, core.versification);
               if (parsed) {
@@ -432,6 +486,33 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
           <section className={styles.readingContainer}>
             <h1 className={styles.chapterTitle}>Ajustes de lectura</h1>
             <InstallLink variant="settings" />
+
+            <div className={styles.settingGroup}>
+              <span className={styles.settingLabel}>
+                Traducción bíblica {isSwitchingTranslation ? '(cargando…)' : ''}
+              </span>
+              <div className={styles.translationGrid} role="group" aria-label="Traducción bíblica">
+                {TRANSLATION_MANIFESTS.map((manifest) => (
+                  <button
+                    key={manifest.id}
+                    type="button"
+                    className={styles.translationBtn}
+                    data-active={translationId === manifest.id}
+                    onClick={() => {
+                      handleSelectTranslation(manifest.id);
+                    }}
+                  >
+                    <span className={styles.translationAbbr}>{manifest.abbreviation}</span>
+                    <span className={styles.translationName}>{manifest.name}</span>
+                  </button>
+                ))}
+              </div>
+              {translationSwitchError && (
+                <p className={styles.statusErr} role="alert" style={{ marginTop: 8 }}>
+                  {translationSwitchError}
+                </p>
+              )}
+            </div>
 
             <div className={styles.settingGroup}>
               <span className={styles.settingLabel}>Tema de superficie</span>
@@ -746,7 +827,7 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
           setExplainRequest(null);
         }}
         versification={core.versification}
-        translation={rv1909}
+        translation={activeTranslation}
       />
 
       <BottomSheet
