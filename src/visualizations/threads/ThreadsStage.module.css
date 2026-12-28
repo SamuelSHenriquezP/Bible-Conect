@@ -318,6 +318,36 @@
   color: var(--color-text-muted);
 }
 
+.chapterFooterNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-border);
+}
+
+.chapterFooterNav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-strong, var(--color-border));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.chapterFooterNav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 @media (max-width: 47.99rem) {
   .stage {
     grid-template-columns: minmax(0, 1fr) 2.75rem;

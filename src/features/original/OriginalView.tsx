@@ -54,7 +54,25 @@ export function OriginalView({
   const [sheetExpanded, setSheetExpanded] = useState(false);
   const [savedInNotes, setSavedInNotes] = useState(false);
   const [showAllConcordance, setShowAllConcordance] = useState(false);
+  const [copiedText, setCopiedText] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+
+  const handleCopyVerse = (extraWord?: OriginalWordToken) => {
+    const refLabel = formatVerseRef(versification.refAt(verseIndex), esBooks);
+    const body = translation.verseText(verseIndex);
+    const wordPart = extraWord
+      ? `\n${extraWord.surface} (${extraWord.transliteration}, ${extraWord.strongs}): ${extraWord.glossEs}`
+      : '';
+    const payload = `${refLabel} (${translation.manifest.abbreviation})\n«${body}»${wordPart}`;
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(payload).then(() => {
+        setCopiedText(true);
+        setTimeout(() => {
+          setCopiedText(false);
+        }, 1800);
+      });
+    }
+  };
 
   const visibleVerses = useMemo(() => {
     const ref = versification.refAt(verseIndex);
@@ -321,6 +339,15 @@ export function OriginalView({
               >
                 Bloque (3 vv.)
               </button>
+              <button
+                type="button"
+                className={styles.ghostBtn}
+                onClick={() => {
+                  handleCopyVerse();
+                }}
+              >
+                {copiedText ? 'Copiado ✓' : 'Copiar'}
+              </button>
             </div>
           </div>
 
@@ -459,6 +486,15 @@ export function OriginalView({
                   }}
                 >
                   {savedInNotes ? 'Guardado en notas ✓' : 'Guardar en notas'}
+                </button>
+                <button
+                  type="button"
+                  className={styles.ghostBtn}
+                  onClick={() => {
+                    handleCopyVerse(selected.token);
+                  }}
+                >
+                  {copiedText ? 'Copiado ✓' : 'Copiar cita'}
                 </button>
                 {onOpenInConnections && (
                   <button

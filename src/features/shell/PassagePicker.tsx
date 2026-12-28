@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
 import { BOOKS, type BookId } from '../../core/bible/books.ts';
-import type { Passage } from '../../core/bible/passage.ts';
+import { parsePassageOsisId, type Passage } from '../../core/bible/passage.ts';
+import { formatVerseRef } from '../../core/bible/reference-format.ts';
 import type { Versification } from '../../core/bible/versification.ts';
 import { esBooks } from '../../i18n/books/es.ts';
+import type { Translation } from '../../translations/translation.ts';
 import { BottomSheet } from './BottomSheet.tsx';
+import type { RecentPassageItem } from './readingHistory.ts';
 import styles from './PassagePicker.module.css';
 
 interface PassagePickerProps {
@@ -11,10 +14,13 @@ interface PassagePickerProps {
   readonly onClose: () => void;
   readonly current: Passage | null;
   readonly versification: Versification;
+  readonly translation?: Translation;
+  readonly recents?: readonly RecentPassageItem[];
   readonly onSelect: (passage: Passage) => void;
 }
 
 type Step = 'book' | 'chapter' | 'verse';
+type PickerTab = 'OT' | 'NT' | 'search';
 
 function normalizeSearch(value: string): string {
   return value
@@ -29,6 +35,8 @@ export function PassagePicker({
   onClose,
   current,
   versification,
+  translation,
+  recents = [],
   onSelect,
 }: PassagePickerProps) {
   const initialBook: BookId =
@@ -39,22 +47,30 @@ export function PassagePicker({
         : 'John';
 
   const [step, setStep] = useState<Step>('book');
-  const [testament, setTestament] = useState<'OT' | 'NT'>('NT');
+  const [tab, setTab] = useState<PickerTab>('NT');
   const [query, setQuery] = useState('');
+  const [textQuery, setTextQuery] = useState('');
   const [pickedBook, setPickedBook] = useState<BookId>(initialBook);
   const [pickedChapter, setPickedChapter] = useState<number>(1);
 
   const filteredBooks = useMemo(() => {
     const q = normalizeSearch(query);
     if (q === '') {
-      return BOOKS.filter((b) => b.testament === testament);
+      return BOOKS.filter((b) => b.testament === (tab === 'OT' ? 'OT' : 'NT'));
     }
     return BOOKS.filter((b) => {
       const es = esBooks[b.id];
       const hay = normalizeSearch(`${es.name} ${es.abbreviation} ${es.aliases.join(' ')}`);
       return hay.includes(q);
     });
-  }, [query, testament]);
+  }, [query, tab]);
+
+  const textSearchResult = useMemo(() => {
+    if (!translation || tab !== 'search' || textQuery.trim().length < 2) {
+      return null;
+    }
+    return translation.search(textQuery, 40);
+  }, [translation, tab, textQuery]);
 
   const chapterCount = versification.chapterCountOf(pickedBook);
   const verseCount = versification.verseCountOf(pickedBook, pickedChapter) ?? 0;
@@ -88,74 +104,164 @@ export function PassagePicker({
     >
       {step === 'book' && (
         <>
-          <div className={styles.searchRow}>
-            <input
-              type="search"
-              className={styles.searchInput}
-              placeholder="Buscar libro (ej. Juan, Salmos, Isaías…)"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-              }}
-              aria-label="Buscar libro bíblico"
-            />
-          </div>
-
-          {query.trim() === '' && (
-            <div className={styles.tabs} role="tablist" aria-label="Testamento">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={testament === 'OT'}
-                data-active={testament === 'OT'}
-                className={styles.tab}
-                onClick={() => {
-                  setTestament('OT');
-                }}
-              >
-                Antiguo Testamento
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={testament === 'NT'}
-                data-active={testament === 'NT'}
-                className={styles.tab}
-                onClick={() => {
-                  setTestament('NT');
-                }}
-              >
-                Nuevo Testamento
-              </button>
+          {recents.length > 0 && (
+            <div className={styles.recentsWrap}>
+              <span className={styles.recentsLabel}>Recientes</span>
+              <div className={styles.recentsRow}>
+                {recents.map((item) => (
+                  <button
+                    key={item.osis}
+                    type="button"
+                    className={styles.recentChip}
+                    onClick={() => {
+                      const parsed = parsePassageOsisId(item.osis, versification);
+                      if (parsed) {
+                        onSelect(parsed);
+                        handleClose();
+                      }
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
-          <div className={styles.bookList}>
-            {filteredBooks.map((book) => {
-              const es = esBooks[book.id];
-              return (
-                <button
-                  key={book.id}
-                  type="button"
-                  className={styles.bookBtn}
-                  data-selected={pickedBook === book.id}
-                  onClick={() => {
-                    setPickedBook(book.id);
-                    const totalChapters = versification.chapterCountOf(book.id);
-                    if (totalChapters === 1) {
-                      setPickedChapter(1);
-                      setStep('verse');
-                    } else {
-                      setStep('chapter');
-                    }
-                  }}
-                >
-                  <span>{es.name}</span>
-                  <span className={styles.bookAbbr}>{es.abbreviation}</span>
-                </button>
-              );
-            })}
+          <div className={styles.tabs} role="tablist" aria-label="Modo de búsqueda">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'OT'}
+              data-active={tab === 'OT'}
+              className={styles.tab}
+              onClick={() => {
+                setTab('OT');
+              }}
+            >
+              AT
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'NT'}
+              data-active={tab === 'NT'}
+              className={styles.tab}
+              onClick={() => {
+                setTab('NT');
+              }}
+            >
+              NT
+            </button>
+            {translation && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'search'}
+                data-active={tab === 'search'}
+                className={styles.tab}
+                onClick={() => {
+                  setTab('search');
+                }}
+              >
+                Buscar texto
+              </button>
+            )}
           </div>
+
+          {tab === 'search' && translation ? (
+            <>
+              <div className={styles.searchRow}>
+                <input
+                  type="search"
+                  className={styles.searchInput}
+                  placeholder={`Buscar palabras en ${translation.manifest.abbreviation} (offline)…`}
+                  value={textQuery}
+                  onChange={(event) => {
+                    setTextQuery(event.target.value);
+                  }}
+                  aria-label="Buscar texto en toda la Biblia"
+                />
+              </div>
+              {textQuery.trim().length < 2 ? (
+                <p className={styles.searchMeta}>
+                  Escribe al menos 2 letras (ej. «vanidad», «pastor», «misericordia»). Funciona 100% sin conexión.
+                </p>
+              ) : textSearchResult && textSearchResult.totalCount === 0 ? (
+                <p className={styles.searchMeta}>Sin coincidencias para «{textQuery.trim()}».</p>
+              ) : textSearchResult ? (
+                <>
+                  <p className={styles.searchMeta}>
+                    {String(textSearchResult.totalCount)}{' '}
+                    {textSearchResult.totalCount === 1 ? 'versículo encontrado' : 'versículos encontrados'}
+                    {textSearchResult.totalCount > textSearchResult.verses.length
+                      ? ` (mostrando primeros ${String(textSearchResult.verses.length)})`
+                      : ''}
+                  </p>
+                  <div className={styles.searchResults}>
+                    {textSearchResult.verses.map((vIdx) => (
+                      <button
+                        key={vIdx}
+                        type="button"
+                        className={styles.searchHit}
+                        onClick={() => {
+                          onSelect({ kind: 'verse', verse: vIdx });
+                          handleClose();
+                        }}
+                      >
+                        <span className={styles.hitRef}>
+                          {formatVerseRef(versification.refAt(vIdx), esBooks)}
+                        </span>
+                        <span className={styles.hitText}>{translation.verseText(vIdx)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <div className={styles.searchRow}>
+                <input
+                  type="search"
+                  className={styles.searchInput}
+                  placeholder="Filtrar libro (ej. Juan, Salmos, Isaías…)"
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                  }}
+                  aria-label="Buscar libro bíblico"
+                />
+              </div>
+
+              <div className={styles.bookList}>
+                {filteredBooks.map((book) => {
+                  const es = esBooks[book.id];
+                  return (
+                    <button
+                      key={book.id}
+                      type="button"
+                      className={styles.bookBtn}
+                      data-selected={pickedBook === book.id}
+                      onClick={() => {
+                        setPickedBook(book.id);
+                        const totalChapters = versification.chapterCountOf(book.id);
+                        if (totalChapters === 1) {
+                          setPickedChapter(1);
+                          setStep('verse');
+                        } else {
+                          setStep('chapter');
+                        }
+                      }}
+                    >
+                      <span>{es.name}</span>
+                      <span className={styles.bookAbbr}>{es.abbreviation}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </>
       )}
 

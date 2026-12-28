@@ -387,6 +387,28 @@ export function ThreadsStage({
               );
             })}
           </ol>
+          <nav className={styles.chapterFooterNav} aria-label={t('threads.chapters')}>
+            <button
+              type="button"
+              disabled={!previousChapter}
+              onClick={() => {
+                if (previousChapter) onSelect(previousChapter);
+              }}
+            >
+              <PreviousIcon />
+              <span>{t('threads.previousChapter')}</span>
+            </button>
+            <button
+              type="button"
+              disabled={!nextChapter}
+              onClick={() => {
+                if (nextChapter) onSelect(nextChapter);
+              }}
+            >
+              <span>{t('threads.nextChapter')}</span>
+              <NextIcon />
+            </button>
+          </nav>
         </div>
       </div>
       <div

@@ -57,6 +57,31 @@
   display: none;
 }
 
+.topRightActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.themeToggleBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.themeToggleBtn:hover {
+  color: var(--color-text);
+  background: var(--color-surface-elevated);
+}
+
 .jumpBtn {
   display: inline-flex;
   align-items: center;

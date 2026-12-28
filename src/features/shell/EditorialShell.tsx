@@ -37,7 +37,14 @@ import { NotesView } from '../notes/NotesView.tsx';
 import { OriginalView } from '../original/OriginalView.tsx';
 import { BottomSheet } from './BottomSheet.tsx';
 import { PassagePicker } from './PassagePicker.tsx';
-import { MAX_FONT_SIZE, MIN_FONT_SIZE, useEditorialSettings } from './theme.ts';
+import {
+  pushRecentPassage,
+  readLastPassage,
+  readRecentPassages,
+  saveLastPassage,
+  type RecentPassageItem,
+} from './readingHistory.ts';
+import { MAX_FONT_SIZE, MIN_FONT_SIZE, resolveTheme, useEditorialSettings } from './theme.ts';
 import styles from './EditorialShell.module.css';
 
 export type AppSection = 'conexiones' | 'original' | 'notas' | 'ajustes';
@@ -69,6 +76,10 @@ function readPassageFromUrl(core: VizCore): Passage {
         return parsed;
       }
     }
+    const last = readLastPassage(core.versification);
+    if (last !== null) {
+      return last;
+    }
   }
   return { kind: 'chapter', book: 'John', chapter: 19 };
 }
@@ -99,6 +110,9 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
   const settings = useEditorialSettings();
   const [section, setSection] = useState<AppSection>(readInitialSection);
   const [passage, setPassage] = useState<Passage>(() => readPassageFromUrl(core));
+  const [recentPassages, setRecentPassages] = useState<readonly RecentPassageItem[]>(
+    readRecentPassages,
+  );
   const [translationId, setTranslationId] = useState<TranslationId>(readInitialTranslation);
   const [isSwitchingTranslation, startTranslationTransition] = useTransition();
   const [translationSwitchError, setTranslationSwitchError] = useState<string | null>(null);
@@ -264,6 +278,14 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
     });
   };
 
+  // Remember last read passage and update recents whenever passage changes.
+  useEffect(() => {
+    saveLastPassage(passage, core.versification);
+    const osis = toPassageOsisId(passage, core.versification);
+    const label = formatPassage(passage, core.versification, esBooks);
+    setRecentPassages(pushRecentPassage(osis, label));
+  }, [passage, core.versification]);
+
   const handlePassageChange = (next: Passage) => {
     setPassage(next);
     syncUrl(next, section, connectionsMode, minVotes);
@@ -370,15 +392,44 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
           ))}
         </nav>
 
-        <button
-          type="button"
-          className={styles.jumpBtn}
-          onClick={() => {
-            handleSectionChange(jumpTarget);
-          }}
-        >
-          {jumpTarget === 'original' ? 'Original →' : '← Conexiones'}
-        </button>
+        <div className={styles.topRightActions}>
+          <button
+            type="button"
+            className={styles.themeToggleBtn}
+            aria-label={
+              resolveTheme(settings.theme) === 'dark'
+                ? 'Cambiar a Papel claro'
+                : 'Cambiar a Grafito cálido'
+            }
+            title={
+              resolveTheme(settings.theme) === 'dark' ? 'Papel claro' : 'Grafito cálido (noche)'
+            }
+            onClick={() => {
+              const currentResolved = resolveTheme(settings.theme);
+              settings.setTheme(currentResolved === 'dark' ? 'light' : 'dark');
+            }}
+          >
+            {resolveTheme(settings.theme) === 'dark' ? (
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+              </svg>
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            )}
+          </button>
+          <button
+            type="button"
+            className={styles.jumpBtn}
+            onClick={() => {
+              handleSectionChange(jumpTarget);
+            }}
+          >
+            {jumpTarget === 'original' ? 'Original →' : '← Conexiones'}
+          </button>
+        </div>
       </header>
 
       <main className={styles.content} data-section={section} onScroll={handleScroll}>
@@ -818,6 +869,8 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
         }}
         current={passage}
         versification={core.versification}
+        translation={activeTranslation}
+        recents={recentPassages}
         onSelect={handlePassageChange}
       />
 
