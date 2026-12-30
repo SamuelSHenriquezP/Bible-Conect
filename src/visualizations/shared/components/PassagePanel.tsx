@@ -312,6 +312,42 @@ export function PassagePanel({
   const previous = neighbor(passage, -1, versification);
   const next = neighbor(passage, 1, versification);
   const isVerse = passage.kind === 'verse';
+  const [scrolledDown, setScrolledDown] = useState(false);
+  const [pinnedExpanded, setPinnedExpanded] = useState(false);
+  const [pinnedDismissed, setPinnedDismissed] = useState(false);
+  const [lastPreviewVerse, setLastPreviewVerse] = useState<VerseIndex | null>(null);
+  const passageKey = toPassageOsisId(passage, versification);
+  const [lastPassageKey, setLastPassageKey] = useState(passageKey);
+
+  // Reset scroll/pinned state cleanly when switching to a different passage (React 19 pattern).
+  if (passageKey !== lastPassageKey) {
+    setLastPassageKey(passageKey);
+    setScrolledDown(false);
+    setPinnedExpanded(false);
+    setPinnedDismissed(false);
+    setLastPreviewVerse(null);
+  }
+
+  const handlePreview = (connection: Connection | null) => {
+    if (connection !== null) {
+      setLastPreviewVerse(connection.here);
+    }
+    onPreview?.(connection);
+  };
+
+  // Which verse to pin for side-by-side comparison while scrolling:
+  // - Single verse: pin that verse once the reader scrolls past it.
+  // - Chapter: pin the source verse of the hovered/focused connection (e.g. Salmo 119:19),
+  //   keeping the last hovered verse sticky without flicker while moving across rows.
+  const defaultChapterVerse =
+    connections.outgoing[0]?.here ?? connections.incoming[0]?.here ?? null;
+  const pinnedVerseIndex: VerseIndex | null =
+    pinnedDismissed || !scrolledDown
+      ? null
+      : passage.kind === 'verse'
+        ? passage.verse
+        : (lastPreviewVerse ?? defaultChapterVerse);
+
   const elsewhere = externalTranslationsFor(translation.manifest.language);
   // Where the passage can be opened: elsewhere in the app, then on other sites.
   const actionRow =
@@ -367,8 +403,85 @@ export function PassagePanel({
         </button>
       </header>
 
+      {/* Pinned primary verse for direct side-by-side comparison while scrolling connections */}
+      {pinnedVerseIndex !== null && (
+        <div
+          className={styles.pinnedCompare}
+          data-expanded={pinnedExpanded}
+          role="region"
+          aria-label="Versículo principal para comparar"
+        >
+          <div className={styles.pinnedCompareHeader}>
+            <button
+              type="button"
+              className={styles.pinnedCompareRef}
+              onClick={() => {
+                if (passage.kind === 'chapter') {
+                  onSelect(versePassage(pinnedVerseIndex));
+                } else {
+                  setPinnedExpanded((prev) => !prev);
+                }
+              }}
+              title={
+                passage.kind === 'chapter'
+                  ? 'Abrir este versículo'
+                  : pinnedExpanded
+                    ? 'Contraer versículo'
+                    : 'Ver versículo completo'
+              }
+            >
+              <span
+                className={styles.key}
+                style={{ background: GENRE_COLORS[genre.id] }}
+              />
+              {formatVerseRef(versification.refAt(pinnedVerseIndex), books)}
+            </button>
+            <div className={styles.pinnedCompareActions}>
+              <button
+                type="button"
+                className={styles.pinnedCompareBtn}
+                onClick={() => {
+                  setPinnedExpanded((prev) => !prev);
+                }}
+              >
+                {pinnedExpanded ? 'Menos' : 'Más'}
+              </button>
+              <button
+                type="button"
+                className={styles.pinnedCompareBtn}
+                aria-label="Ocultar versículo fijado"
+                onClick={() => {
+                  setPinnedDismissed(true);
+                }}
+              >
+                ×
+              </button>
+            </div>
+          </div>
+          <p
+            className={styles.pinnedCompareText}
+            lang={translation.manifest.language}
+            dir={translation.manifest.direction}
+            onClick={() => {
+              setPinnedExpanded((prev) => !prev);
+            }}
+          >
+            {verseTextOrNote(translation, pinnedVerseIndex)}
+          </p>
+        </div>
+      )}
+
       {/* Keyed by passage: following a link starts the new passage's details at the top. */}
-      <div key={toPassageOsisId(passage, versification)} className={styles.scroll}>
+      <div
+        key={passageKey}
+        className={styles.scroll}
+        onScroll={(event) => {
+          const nextScrolled = event.currentTarget.scrollTop > 56;
+          if (nextScrolled !== scrolledDown) {
+            setScrolledDown(nextScrolled);
+          }
+        }}
+      >
         {/* A verse's links follow its text; a chapter's come before its (long) list of verses. */}
         {passage.kind === 'verse' ? (
           <>
@@ -429,7 +542,7 @@ export function PassagePanel({
           showSourceVerse={passage.kind === 'chapter'}
           data={data}
           onSelect={onSelect}
-          onPreview={onPreview}
+          onPreview={handlePreview}
           shareUrl={shareUrl}
         />
         <ConnectionSection
@@ -442,7 +555,7 @@ export function PassagePanel({
           showSourceVerse={passage.kind === 'chapter'}
           data={data}
           onSelect={onSelect}
-          onPreview={onPreview}
+          onPreview={handlePreview}
           shareUrl={shareUrl}
         />
         {/* A verse at a time: a chapter's words would be most of its vocabulary. */}

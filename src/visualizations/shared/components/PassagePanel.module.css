@@ -65,6 +65,78 @@
   cursor: default;
 }
 
+.pinnedCompare {
+  flex: none;
+  padding: 10px var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+  background: var(--color-surface, #f3efe8);
+  box-shadow: 0 2px 8px rgba(30, 28, 26, 0.05);
+}
+
+.pinnedCompareHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: 4px;
+}
+
+.pinnedCompareRef {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent, #9e4f3a);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.pinnedCompareRef:hover {
+  text-decoration: underline;
+}
+
+.pinnedCompareActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pinnedCompareBtn {
+  padding: 2px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.pinnedCompareBtn:hover {
+  color: var(--color-text);
+}
+
+.pinnedCompareText {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--color-text);
+  cursor: pointer;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pinnedCompare[data-expanded='true'] .pinnedCompareText {
+  display: block;
+  overflow: visible;
+}
+
 .scroll {
   display: grid;
   gap: var(--space-4);
