@@ -16,6 +16,7 @@ interface PassagePickerProps {
   readonly versification: Versification;
   readonly translation?: Translation;
   readonly recents?: readonly RecentPassageItem[];
+  readonly initialStep?: 'book' | 'chapter';
   readonly onSelect: (passage: Passage) => void;
 }
 
@@ -37,6 +38,7 @@ export function PassagePicker({
   versification,
   translation,
   recents = [],
+  initialStep = 'book',
   onSelect,
 }: PassagePickerProps) {
   const initialBook: BookId =
@@ -46,12 +48,27 @@ export function PassagePicker({
         ? current.book
         : 'John';
 
-  const [step, setStep] = useState<Step>('book');
+  const [step, setStep] = useState<Step>(initialStep);
   const [tab, setTab] = useState<PickerTab>('NT');
   const [query, setQuery] = useState('');
   const [textQuery, setTextQuery] = useState('');
   const [pickedBook, setPickedBook] = useState<BookId>(initialBook);
   const [pickedChapter, setPickedChapter] = useState<number>(1);
+  const [wasOpen, setWasOpen] = useState(open);
+
+  // Sync active book, testament tab, and requested step whenever the picker opens.
+  if (open && !wasOpen) {
+    setWasOpen(true);
+    setPickedBook(initialBook);
+    const activeBookObj = BOOKS.find((b) => b.id === initialBook);
+    if (activeBookObj) {
+      setTab(activeBookObj.testament === 'OT' ? 'OT' : 'NT');
+    }
+    setStep(initialStep);
+    setQuery('');
+  } else if (!open && wasOpen) {
+    setWasOpen(false);
+  }
 
   const filteredBooks = useMemo(() => {
     const q = normalizeSearch(query);

@@ -21,6 +21,7 @@ import { computeSpineLayout } from './spine-layout.ts';
 import { drawThreads, spineBar, type VerseAnchor } from './threads-drawing.ts';
 import styles from './ThreadsStage.module.css';
 import { useLocalization } from '../../i18n/use-locale.tsx';
+import { requestOpenPicker } from '../../features/shell/navigationBus.ts';
 
 export type ThreadDirection = 'outgoing' | 'incoming' | 'both';
 
@@ -277,10 +278,26 @@ export function ThreadsStage({
             </p>
             <div className={styles.titleRow}>
               <h2 className={styles.title}>
-                {books[book].name} {chapter}
-                {condensed && topVerse !== null && (
-                  <span className={styles.position}>:{versification.refAt(topVerse).verse}</span>
-                )}
+                <button
+                  type="button"
+                  className={styles.titleBtn}
+                  onClick={() => {
+                    requestOpenPicker('chapter');
+                  }}
+                  title="Cambiar de capítulo o libro"
+                >
+                  <span>
+                    {books[book].name} {chapter}
+                    {condensed && topVerse !== null && (
+                      <span className={styles.position}>
+                        :{versification.refAt(topVerse).verse}
+                      </span>
+                    )}
+                  </span>
+                  <span className={styles.titleChevron} aria-hidden="true">
+                    ▾
+                  </span>
+                </button>
               </h2>
               <nav className={styles.chapterNav} aria-label={t('threads.chapters')}>
                 <button
@@ -293,6 +310,24 @@ export function ThreadsStage({
                 >
                   <PreviousIcon />
                   <span className={styles.navLabel}>{t('threads.previousChapter')}</span>
+                </button>
+                <button
+                  type="button"
+                  className={styles.pickerQuickBtn}
+                  onClick={() => {
+                    requestOpenPicker('book');
+                  }}
+                >
+                  Libros
+                </button>
+                <button
+                  type="button"
+                  className={styles.pickerQuickBtn}
+                  onClick={() => {
+                    requestOpenPicker('chapter');
+                  }}
+                >
+                  Capítulos
                 </button>
                 <button
                   type="button"
@@ -397,6 +432,15 @@ export function ThreadsStage({
             >
               <PreviousIcon />
               <span>{t('threads.previousChapter')}</span>
+            </button>
+            <button
+              type="button"
+              className={styles.pickerQuickBtn}
+              onClick={() => {
+                requestOpenPicker('book');
+              }}
+            >
+              Libros y capítulos
             </button>
             <button
               type="button"

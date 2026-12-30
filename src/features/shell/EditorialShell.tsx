@@ -47,7 +47,12 @@ import {
 import { NotesView } from '../notes/NotesView.tsx';
 import { OriginalView } from '../original/OriginalView.tsx';
 import { BottomSheet } from './BottomSheet.tsx';
-import { subscribeExplorerState, subscribeOpenOriginal } from './navigationBus.ts';
+import {
+  subscribeExplorerState,
+  subscribeOpenOriginal,
+  subscribeOpenPicker,
+  type PickerOpenStep,
+} from './navigationBus.ts';
 import { PassagePicker } from './PassagePicker.tsx';
 import {
   pushRecentPassage,
@@ -129,6 +134,7 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
   const [isSwitchingTranslation, startTranslationTransition] = useTransition();
   const [translationSwitchError, setTranslationSwitchError] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerStep, setPickerStep] = useState<PickerOpenStep>('book');
   const [headerHidden, setHeaderHidden] = useState(false);
   const [connectionsMode, setConnectionsMode] = useState<'threads' | 'arcs'>(() =>
     isMobileViewport() ? 'threads' : 'arcs',
@@ -300,6 +306,13 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
       syncUrl(targetPassage, 'original', connectionsMode, minVotes);
     });
   }, [connectionsMode, minVotes, syncUrl]);
+
+  useEffect(() => {
+    return subscribeOpenPicker((step) => {
+      setPickerStep(step);
+      setPickerOpen(true);
+    });
+  }, []);
 
   const handleSelectTranslation = (nextId: TranslationId) => {
     if (nextId === translationId) {
@@ -1021,11 +1034,13 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
         open={pickerOpen}
         onClose={() => {
           setPickerOpen(false);
+          setPickerStep('book');
         }}
         current={passage}
         versification={core.versification}
         translation={activeTranslation}
         recents={recentPassages}
+        initialStep={pickerStep}
         onSelect={handlePassageChange}
       />
 

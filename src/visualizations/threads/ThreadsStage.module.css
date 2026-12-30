@@ -88,6 +88,28 @@
     margin 220ms ease;
 }
 
+.titleBtn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.titleBtn:hover {
+  color: var(--color-accent, #9e4f3a);
+}
+
+.titleChevron {
+  font-size: 0.65em;
+  color: var(--color-text-muted);
+}
+
 [data-condensed='true'] .title {
   flex-basis: auto;
   margin: 0;
@@ -96,8 +118,14 @@
 
 .chapterNav {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin-block-end: var(--space-2);
+}
+
+.pickerQuickBtn {
+  color: var(--color-accent, #9e4f3a) !important;
+  border-color: var(--color-border-strong, var(--color-border)) !important;
 }
 
 [data-condensed='true'] .chapterNav {
@@ -323,9 +351,10 @@
 
 .chapterFooterNav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   margin-top: 28px;
   padding-top: 18px;
   border-top: 1px solid var(--color-border);
