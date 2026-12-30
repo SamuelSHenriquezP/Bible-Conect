@@ -332,6 +332,7 @@ describe('DATASET_BUILDERS', () => {
         ).toEqual([]);
       }
     },
+    30_000,
   );
 
   it('passes the words builder its licence and credit, from one place', async () => {

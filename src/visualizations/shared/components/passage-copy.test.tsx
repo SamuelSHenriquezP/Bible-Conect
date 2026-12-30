@@ -7,6 +7,7 @@ import { verseIndex } from '../../../test-utils/fixtures.ts';
 import { createVizData } from '../../../test-utils/viz-data.ts';
 import { DEFAULT_LINK_FILTER } from '../link-filter.ts';
 import { canCopy, copyQuote, quotePassage } from '../passage-quote.ts';
+import { writePreference } from '../../../shared/lib/preferences.ts';
 import { PassagePanel } from './PassagePanel.tsx';
 import { enBooks } from '../../../i18n/books/en.ts';
 
@@ -115,6 +116,7 @@ describe('the copy button', () => {
   }
 
   beforeEach(() => {
+    writePreference('panel:references', 'true');
     stubClipboard();
     vi.stubGlobal('ClipboardItem', undefined);
   });
