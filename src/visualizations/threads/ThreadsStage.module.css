@@ -1,10 +1,12 @@
-/* A fixed, left-aligned composition (text, threads, spine) with free space on the right. The
-   details panel takes that space when a verse is selected, so the reading text never moves. */
+/* Balanced editorial spread on desktop: centered when no panel is open, and seamlessly filling
+   the space beside the details panel with zero empty dead gap when a verse is selected. */
 .stage {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: minmax(0, 44rem) 14rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(11.5rem, 22%, 16rem);
+  max-inline-size: 64rem;
+  margin-inline: auto;
 }
 
 .reading {
@@ -46,7 +48,8 @@
 }
 
 .column {
-  max-inline-size: 38rem;
+  max-inline-size: 40rem;
+  margin-inline: auto;
 }
 
 .eyebrow {
