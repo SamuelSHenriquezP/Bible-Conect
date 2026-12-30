@@ -137,7 +137,7 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
   const [pickerStep, setPickerStep] = useState<PickerOpenStep>('book');
   const [headerHidden, setHeaderHidden] = useState(false);
   const [connectionsMode, setConnectionsMode] = useState<'threads' | 'arcs'>(() =>
-    isMobileViewport() ? 'threads' : 'arcs',
+    settings.readingOnly || isMobileViewport() ? 'threads' : 'arcs',
   );
   const [minVotes, setMinVotes] = useState<number>(() =>
     isMobileViewport() ? settings.mobileMinVotes : 4,
@@ -451,6 +451,27 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
         </nav>
 
         <div className={styles.topRightActions}>
+          {section === 'conexiones' && (
+            <button
+              type="button"
+              className={styles.readingModeBtn}
+              data-active={settings.readingOnly}
+              title={
+                settings.readingOnly
+                  ? 'Mostrar hilos y arcos de conexiones'
+                  : 'Apagar hilos/arcos y dejar solo lectura bíblica'
+              }
+              onClick={() => {
+                const next = !settings.readingOnly;
+                settings.setReadingOnly(next);
+                if (next && connectionsMode !== 'threads') {
+                  handleConnectionsMode('threads');
+                }
+              }}
+            >
+              {settings.readingOnly ? 'Solo lectura ✓' : 'Solo lectura'}
+            </button>
+          )}
           <button
             type="button"
             className={styles.themeToggleBtn}
@@ -497,13 +518,27 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
           style={{ display: section === 'conexiones' ? 'flex' : 'none' }}
           aria-hidden={section !== 'conexiones'}
         >
-          <div className={styles.mobileFilterDock} role="region" aria-label="Controles de conexiones">
-            <div className={styles.modeSwitch} role="group" aria-label="Vista de conexiones">
+          <div className={styles.mobileFilterDock} role="region" aria-label="Controles de lectura y conexiones">
+            <div className={styles.modeSwitch} role="group" aria-label="Modo de lectura">
               <button
                 type="button"
                 className={styles.modeBtn}
-                data-active={connectionsMode === 'threads'}
+                data-active={settings.readingOnly}
                 onClick={() => {
+                  settings.setReadingOnly(true);
+                  if (connectionsMode !== 'threads') {
+                    handleConnectionsMode('threads');
+                  }
+                }}
+              >
+                Lectura
+              </button>
+              <button
+                type="button"
+                className={styles.modeBtn}
+                data-active={!settings.readingOnly && connectionsMode === 'threads'}
+                onClick={() => {
+                  settings.setReadingOnly(false);
                   handleConnectionsMode('threads');
                 }}
               >
@@ -512,46 +547,51 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
               <button
                 type="button"
                 className={styles.modeBtn}
-                data-active={connectionsMode === 'arcs'}
+                data-active={!settings.readingOnly && connectionsMode === 'arcs'}
                 onClick={() => {
+                  settings.setReadingOnly(false);
                   handleConnectionsMode('arcs');
                 }}
               >
                 Arcos
               </button>
             </div>
-            <label className={styles.sliderWrap}>
-              <span className={styles.sliderLabel}>
-                {minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)} v.`}
-              </span>
-              <input
-                type="range"
-                min={0}
-                max={MOBILE_SLIDER_THRESHOLDS.length - 1}
-                step={1}
-                value={sliderIndex}
-                onChange={(event) => {
-                  handleSliderChange(Number(event.target.value));
-                }}
-                className={styles.rangeInput}
-                aria-label="Relevancia mínima de conexiones"
-              />
-            </label>
-            <button
-              type="button"
-              className={styles.filterHelpBtn}
-              data-active={testamentFilter !== 'all'}
-              onClick={() => {
-                setFilterSheetOpen(true);
-              }}
-              aria-label="Abrir ayuda y filtros de conexiones"
-            >
-              {testamentFilter === 'all'
-                ? `Filtros · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`
-                : testamentFilter === 'ot'
-                  ? `Solo AT · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`
-                  : `Solo NT · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`}
-            </button>
+            {!settings.readingOnly && (
+              <>
+                <label className={styles.sliderWrap}>
+                  <span className={styles.sliderLabel}>
+                    {minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)} v.`}
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={MOBILE_SLIDER_THRESHOLDS.length - 1}
+                    step={1}
+                    value={sliderIndex}
+                    onChange={(event) => {
+                      handleSliderChange(Number(event.target.value));
+                    }}
+                    className={styles.rangeInput}
+                    aria-label="Relevancia mínima de conexiones"
+                  />
+                </label>
+                <button
+                  type="button"
+                  className={styles.filterHelpBtn}
+                  data-active={testamentFilter !== 'all'}
+                  onClick={() => {
+                    setFilterSheetOpen(true);
+                  }}
+                  aria-label="Abrir ayuda y filtros de conexiones"
+                >
+                  {testamentFilter === 'all'
+                    ? `Filtros · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`
+                    : testamentFilter === 'ot'
+                      ? `Solo AT · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`
+                      : `Solo NT · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`}
+                </button>
+              </>
+            )}
           </div>
 
           <div className={styles.explorerWrap}>
@@ -625,6 +665,38 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
                   {translationSwitchError}
                 </p>
               )}
+            </div>
+
+            <div className={styles.settingGroup}>
+              <span className={styles.settingLabel}>Modo de lectura bíblica</span>
+              <div className={styles.segmented} role="group" aria-label="Modo de lectura bíblica">
+                <button
+                  type="button"
+                  className={styles.segBtn}
+                  data-active={settings.readingOnly}
+                  onClick={() => {
+                    settings.setReadingOnly(true);
+                    if (connectionsMode !== 'threads') {
+                      handleConnectionsMode('threads');
+                    }
+                  }}
+                >
+                  Solo lectura (sin hilos)
+                </button>
+                <button
+                  type="button"
+                  className={styles.segBtn}
+                  data-active={!settings.readingOnly}
+                  onClick={() => {
+                    settings.setReadingOnly(false);
+                  }}
+                >
+                  Con hilos y arcos
+                </button>
+              </div>
+              <p className={styles.settingHint} style={{ marginTop: 6 }}>
+                En «Solo lectura» oculta los hilos y arcos visuales para leer la Biblia limpia; al tocar cualquier versículo sigues teniendo notas NTBT, hebreo/griego, conexiones e IA.
+              </p>
             </div>
 
             <div className={styles.settingGroup}>

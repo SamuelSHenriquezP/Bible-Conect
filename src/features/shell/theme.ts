@@ -5,6 +5,7 @@ export type ThemePreference = 'light' | 'dark' | 'system';
 const THEME_STORAGE_KEY = 'bible-study:theme';
 const FONT_SIZE_STORAGE_KEY = 'bible-study:font-size';
 const MOBILE_MIN_VOTES_KEY = 'bible-study:mobile-min-votes';
+const READING_ONLY_KEY = 'bible-study:reading-only';
 
 export const DEFAULT_FONT_SIZE = 18.5;
 export const MIN_FONT_SIZE = 17;
@@ -88,10 +89,21 @@ export function readMobileMinVotes(): number {
   return DEFAULT_MOBILE_MIN_VOTES;
 }
 
+export function readReadingOnly(): boolean {
+  return readStorage(READING_ONLY_KEY) === 'true';
+}
+
+export function applyReadingOnly(enabled: boolean): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset['readingOnly'] = enabled ? 'true' : 'false';
+  }
+}
+
 export function useEditorialSettings() {
   const [theme, setThemeState] = useState<ThemePreference>(readThemePreference);
   const [fontSize, setFontSizeState] = useState<number>(readReadingFontSize);
   const [mobileMinVotes, setMobileMinVotesState] = useState<number>(readMobileMinVotes);
+  const [readingOnly, setReadingOnlyState] = useState<boolean>(readReadingOnly);
 
   useEffect(() => {
     applyTheme(theme);
@@ -112,6 +124,10 @@ export function useEditorialSettings() {
     applyReadingFontSize(fontSize);
   }, [fontSize]);
 
+  useEffect(() => {
+    applyReadingOnly(readingOnly);
+  }, [readingOnly]);
+
   const setTheme = (next: ThemePreference) => {
     writeStorage(THEME_STORAGE_KEY, next);
     setThemeState(next);
@@ -128,6 +144,11 @@ export function useEditorialSettings() {
     setMobileMinVotesState(next);
   };
 
+  const setReadingOnly = (next: boolean) => {
+    writeStorage(READING_ONLY_KEY, next ? 'true' : 'false');
+    setReadingOnlyState(next);
+  };
+
   return {
     theme,
     setTheme,
@@ -135,5 +156,7 @@ export function useEditorialSettings() {
     setFontSize,
     mobileMinVotes,
     setMobileMinVotes,
+    readingOnly,
+    setReadingOnly,
   } as const;
 }

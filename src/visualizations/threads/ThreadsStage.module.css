@@ -427,3 +427,23 @@
     line-height: 1.58;
   }
 }
+
+/* Pure Reading Mode ("Solo lectura"): hides the threads/spine visualization and link counts
+   so the Scripture reads like a calm printed book, while keeping every study amenity on tap. */
+:global(html[data-reading-only='true']) .stage {
+  grid-template-columns: minmax(0, 1fr);
+  max-inline-size: 46rem;
+  margin-inline: auto;
+}
+
+:global(html[data-reading-only='true']) .canvasHost {
+  display: none;
+}
+
+:global(html[data-reading-only='true']) .count {
+  display: none;
+}
+
+:global(html[data-reading-only='true']) .reading {
+  padding-inline: clamp(12px, 4vw, 32px);
+}
