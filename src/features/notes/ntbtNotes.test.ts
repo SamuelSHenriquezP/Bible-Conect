@@ -40,7 +40,7 @@ describe('loadNtbtBookNotes', () => {
     };
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => payload,
+      text: async () => JSON.stringify(payload),
     });
     vi.stubGlobal('fetch', fetchMock);
 

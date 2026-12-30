@@ -7,16 +7,32 @@ import type {
 } from './types.ts';
 
 export const DB_NAME = 'bible-study-editorial-db';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export const STORE_EXPLANATIONS = 'explanations';
 export const STORE_LEXICON = 'lexicon';
 export const STORE_BOOKMARKS = 'bookmarks';
+export const STORE_NTBT_BOOKS = 'ntbt_books';
 
 export type StoreName =
   | typeof STORE_EXPLANATIONS
   | typeof STORE_LEXICON
-  | typeof STORE_BOOKMARKS;
+  | typeof STORE_BOOKMARKS
+  | typeof STORE_NTBT_BOOKS;
+
+export interface NtbtStoredBookRecord {
+  readonly bookId: string;
+  readonly compressed: boolean;
+  readonly payload: ArrayBuffer | string;
+  readonly storedBytes: number;
+  readonly savedAt: string;
+}
+
+export interface NtbtStorageStats {
+  readonly booksCount: number;
+  readonly storedBytes: number;
+  readonly persisted: boolean | null;
+}
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -35,6 +51,11 @@ export function runMigrations(db: IDBDatabase, oldVersion: number): void {
       const store = db.createObjectStore(STORE_BOOKMARKS, { keyPath: 'id' });
       store.createIndex('kind', 'kind', { unique: false });
       store.createIndex('updatedAt', 'updatedAt', { unique: false });
+    }
+  }
+  if (oldVersion < 2) {
+    if (!db.objectStoreNames.contains(STORE_NTBT_BOOKS)) {
+      db.createObjectStore(STORE_NTBT_BOOKS, { keyPath: 'bookId' });
     }
   }
 }
@@ -196,4 +217,120 @@ export async function getStorageStats(): Promise<StorageStats> {
     bookmarksCount: bookmarks.length,
     estimatedBytes,
   };
+}
+
+async function compressTextGzip(text: string): Promise<{ compressed: boolean; payload: ArrayBuffer | string; storedBytes: number }> {
+  const bytes = new TextEncoder().encode(text);
+  if (typeof CompressionStream === 'function') {
+    try {
+      const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+      const buffer = await new Response(stream).arrayBuffer();
+      return { compressed: true, payload: buffer, storedBytes: buffer.byteLength };
+    } catch {
+      // Fall back to plain UTF-8 string if CompressionStream fails.
+    }
+  }
+  return { compressed: false, payload: text, storedBytes: bytes.byteLength };
+}
+
+async function decompressRecord(record: NtbtStoredBookRecord): Promise<string> {
+  if (!record.compressed) {
+    return typeof record.payload === 'string'
+      ? record.payload
+      : new TextDecoder().decode(record.payload);
+  }
+  if (typeof DecompressionStream === 'function' && record.payload instanceof ArrayBuffer) {
+    const stream = new Blob([record.payload]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Response(stream).text();
+  }
+  throw new Error('DecompressionStream no está disponible para leer las notas comprimidas.');
+}
+
+/** Requests persistent internal device storage so Android/Chrome will not auto-evict IndexedDB. */
+export async function requestPersistentStorage(): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !navigator.storage?.persist) {
+    return false;
+  }
+  try {
+    return await navigator.storage.persist();
+  } catch {
+    return false;
+  }
+}
+
+/** Saves one NTBT book's notes JSON compressed in internal IndexedDB storage. */
+export async function saveNtbtBookRecord(bookId: string, jsonText: string): Promise<number> {
+  const { compressed, payload, storedBytes } = await compressTextGzip(jsonText);
+  const db = await openStudyDb();
+  const tx = db.transaction(STORE_NTBT_BOOKS, 'readwrite');
+  const record: NtbtStoredBookRecord = {
+    bookId,
+    compressed,
+    payload,
+    storedBytes,
+    savedAt: new Date().toISOString(),
+  };
+  await txRequest(tx.objectStore(STORE_NTBT_BOOKS).put(record));
+  return storedBytes;
+}
+
+/** Reads one NTBT book's notes JSON from internal IndexedDB storage, or null if not saved yet. */
+export async function getNtbtBookJson(bookId: string): Promise<string | null> {
+  try {
+    const db = await openStudyDb();
+    const tx = db.transaction(STORE_NTBT_BOOKS, 'readonly');
+    const record = await txRequest(
+      tx.objectStore(STORE_NTBT_BOOKS).get(bookId) as IDBRequest<NtbtStoredBookRecord | undefined>,
+    );
+    if (!record) {
+      return null;
+    }
+    return await decompressRecord(record);
+  } catch {
+    return null;
+  }
+}
+
+export async function listNtbtStoredBookIds(): Promise<Set<string>> {
+  try {
+    const db = await openStudyDb();
+    const tx = db.transaction(STORE_NTBT_BOOKS, 'readonly');
+    const keys = await txRequest(tx.objectStore(STORE_NTBT_BOOKS).getAllKeys());
+    return new Set(keys.map(String));
+  } catch {
+    return new Set();
+  }
+}
+
+export async function getNtbtStorageStats(): Promise<NtbtStorageStats> {
+  let persisted: boolean | null = null;
+  if (typeof navigator !== 'undefined' && navigator.storage?.persisted) {
+    try {
+      persisted = await navigator.storage.persisted();
+    } catch {
+      persisted = null;
+    }
+  }
+  try {
+    const db = await openStudyDb();
+    const tx = db.transaction(STORE_NTBT_BOOKS, 'readonly');
+    const all = await txRequest(
+      tx.objectStore(STORE_NTBT_BOOKS).getAll() as IDBRequest<NtbtStoredBookRecord[]>,
+    );
+    const storedBytes = all.reduce((sum, item) => sum + (item.storedBytes || 0), 0);
+    return {
+      booksCount: all.length,
+      storedBytes,
+      persisted,
+    };
+  } catch {
+    return { booksCount: 0, storedBytes: 0, persisted };
+  }
+}
+
+/** Deletes ONLY the downloaded NTBT study notes from internal storage; bookmarks and AI cache stay intact. */
+export async function clearNtbtStoredBooks(): Promise<void> {
+  const db = await openStudyDb();
+  const tx = db.transaction(STORE_NTBT_BOOKS, 'readwrite');
+  await txRequest(tx.objectStore(STORE_NTBT_BOOKS).clear());
 }

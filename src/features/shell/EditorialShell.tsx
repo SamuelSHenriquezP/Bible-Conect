@@ -29,10 +29,21 @@ import {
   testGeminiConnection,
   type AvailableGeminiModel,
 } from '../../services/ai/geminiClient.ts';
-import { clearAiCache, getStorageStats } from '../../services/storage/db.ts';
+import {
+  clearAiCache,
+  clearNtbtStoredBooks,
+  getNtbtStorageStats,
+  getStorageStats,
+  type NtbtStorageStats,
+} from '../../services/storage/db.ts';
 import type { StorageStats } from '../../services/storage/types.ts';
 import { subscribeExplainConnection } from '../explain/explainBus.ts';
 import { ExplainLinkSheet, type ExplainLinkRequest } from '../explain/ExplainLinkSheet.tsx';
+import {
+  clearNtbtNotesCache,
+  downloadAllNtbtBooks,
+  type NtbtDownloadProgress,
+} from '../notes/ntbtNotes.ts';
 import { NotesView } from '../notes/NotesView.tsx';
 import { OriginalView } from '../original/OriginalView.tsx';
 import { BottomSheet } from './BottomSheet.tsx';
@@ -137,6 +148,11 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
   const [loadingModels, setLoadingModels] = useState(false);
   const [availableModels, setAvailableModels] = useState<readonly AvailableGeminiModel[]>([]);
   const [storageStats, setStorageStats] = useState<StorageStats | null>(null);
+  const [ntbtStats, setNtbtStats] = useState<NtbtStorageStats | null>(null);
+  const [ntbtDownloading, setNtbtDownloading] = useState(false);
+  const [ntbtProgress, setNtbtProgress] = useState<NtbtDownloadProgress | null>(null);
+  const [ntbtError, setNtbtError] = useState<string | null>(null);
+  const ntbtAbortRef = useRef<AbortController | null>(null);
   const lastScrollY = useRef(0);
 
   useEffect(() => {
@@ -151,6 +167,9 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
     }
     void getStorageStats()
       .then(setStorageStats)
+      .catch(() => undefined);
+    void getNtbtStorageStats()
+      .then(setNtbtStats)
       .catch(() => undefined);
   }, [section]);
 
@@ -773,6 +792,105 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
             </div>
 
             <div className={styles.settingGroup}>
+              <span className={styles.settingLabel}>Notas de estudio NTBT (almacenamiento interno)</span>
+              <p className={styles.settingHint}>
+                {ntbtStats
+                  ? `${String(ntbtStats.booksCount)} / 66 libros guardados en el teléfono (${(ntbtStats.storedBytes / (1024 * 1024)).toFixed(1)} MB comprimidos)${ntbtStats.persisted ? ' · Almacenamiento persistente activo' : ''}`
+                  : 'Comprobando libros guardados…'}
+              </p>
+              {ntbtDownloading && ntbtProgress && (
+                <div className={styles.ntbtProgressWrap}>
+                  <div className={styles.ntbtProgressTrack}>
+                    <div
+                      className={styles.ntbtProgressFill}
+                      style={{
+                        width: `${String(Math.round((ntbtProgress.completed / ntbtProgress.total) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                  <span className={styles.settingHint}>
+                    Guardando {String(ntbtProgress.completed)} / {String(ntbtProgress.total)} libros…
+                  </span>
+                </div>
+              )}
+              {ntbtError && (
+                <p className={styles.statusErr} role="alert" style={{ marginTop: 6 }}>
+                  {ntbtError}
+                </p>
+              )}
+              <div className={styles.inlineRow} style={{ marginTop: 10 }}>
+                {!ntbtDownloading ? (
+                  <button
+                    type="button"
+                    className={styles.actionBtn}
+                    disabled={ntbtStats !== null && ntbtStats.booksCount >= 66}
+                    onClick={() => {
+                      const controller = new AbortController();
+                      ntbtAbortRef.current = controller;
+                      setNtbtDownloading(true);
+                      setNtbtError(null);
+                      void downloadAllNtbtBooks({
+                        signal: controller.signal,
+                        onProgress: (progress) => {
+                          setNtbtProgress(progress);
+                        },
+                      })
+                        .then(() => getNtbtStorageStats())
+                        .then(setNtbtStats)
+                        .catch((err: unknown) => {
+                          if (!(err instanceof DOMException && err.name === 'AbortError')) {
+                            setNtbtError(
+                              err instanceof Error
+                                ? err.message
+                                : 'No se pudieron descargar todas las notas NTBT.',
+                            );
+                          }
+                          void getNtbtStorageStats().then(setNtbtStats);
+                        })
+                        .finally(() => {
+                          setNtbtDownloading(false);
+                          ntbtAbortRef.current = null;
+                        });
+                    }}
+                  >
+                    {ntbtStats && ntbtStats.booksCount >= 66
+                      ? 'Las 66 notas NTBT están guardadas ✓'
+                      : ntbtStats && ntbtStats.booksCount > 0
+                        ? `Completar descarga (faltan ${String(66 - ntbtStats.booksCount)})`
+                        : 'Guardar notas NTBT en el teléfono (~20 MB)'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.actionBtn}
+                    onClick={() => {
+                      ntbtAbortRef.current?.abort();
+                    }}
+                  >
+                    Cancelar descarga
+                  </button>
+                )}
+                {ntbtStats && ntbtStats.booksCount > 0 && !ntbtDownloading && (
+                  <button
+                    type="button"
+                    className={styles.actionBtn}
+                    onClick={() => {
+                      clearNtbtNotesCache();
+                      void clearNtbtStoredBooks()
+                        .then(() => getNtbtStorageStats())
+                        .then(setNtbtStats);
+                    }}
+                  >
+                    Liberar notas NTBT
+                  </button>
+                )}
+              </div>
+              <p className={styles.settingHint} style={{ marginTop: 8 }}>
+                Cada libro que abras en NTBT también se guarda automáticamente en el almacenamiento interno para leerlo sin conexión.
+              </p>
+            </div>
+
+            <div className={styles.settingGroup}>
               <span className={styles.settingLabel}>Atribuciones y licencias</span>
               <ul className={styles.creditsList}>
                 <li>
@@ -794,6 +912,13 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
                 </li>
                 <li>
                   Texto bíblico por defecto: <strong>Reina-Valera 1909</strong> (Dominio público, normalización ortográfica conservadora).
+                </li>
+                <li>
+                  Edición de estudio opcional: <strong>Nueva Traducción BibliaTodo (NTBT)</strong> —{' '}
+                  <a href="https://www.bibliatodo.org/es/ntbt/" target="_blank" rel="noreferrer">
+                    BibliaTodo Bible Society
+                  </a>
+                  .
                 </li>
                 <li>
                   Respaldo opcional en español: <strong>Versión Biblia Libre (VBL)</strong> © 2018–2020 Jonathan Gallagher y Shelly Barrios de Avila (CC BY-SA 4.0).

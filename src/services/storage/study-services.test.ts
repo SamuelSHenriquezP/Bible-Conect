@@ -6,7 +6,13 @@ import {
   parseImportedBookmarksJson,
   parseImportedBookmarksMarkdown,
 } from './backup.ts';
-import { runMigrations, STORE_BOOKMARKS, STORE_EXPLANATIONS, STORE_LEXICON } from './db.ts';
+import {
+  runMigrations,
+  STORE_BOOKMARKS,
+  STORE_EXPLANATIONS,
+  STORE_LEXICON,
+  STORE_NTBT_BOOKS,
+} from './db.ts';
 import type { BookmarkRecord, StudyMessage } from './types.ts';
 
 describe('history sliding window (trimHistoryForApi)', () => {
@@ -47,10 +53,11 @@ describe('IndexedDB schema migrations (runMigrations)', () => {
     expect(createdStores.has(STORE_EXPLANATIONS)).toBe(true);
     expect(createdStores.has(STORE_LEXICON)).toBe(true);
     expect(createdStores.has(STORE_BOOKMARKS)).toBe(true);
+    expect(createdStores.has(STORE_NTBT_BOOKS)).toBe(true);
 
-    // Calling again on v1 does not recreate or throw.
+    // Calling again on v2 does not recreate or throw.
     expect(() => {
-      runMigrations(fakeDb, 1);
+      runMigrations(fakeDb, 2);
     }).not.toThrow();
   });
 });
