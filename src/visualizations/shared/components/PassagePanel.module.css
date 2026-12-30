@@ -616,8 +616,10 @@
   /* The panel's own top padding sits above the scrollport, so the band is pulled up by exactly
      that much: nothing shows in the gap as content passes beneath it. */
   inset-block-start: calc(var(--space-3) * -1);
-  z-index: 2;
+  z-index: 3;
   margin: 0 calc(var(--space-4) * -1);
+  /* Opaque backing so scrolled prose never bleeds through the tinted toggle band. */
+  background: var(--color-surface, #faf8f4);
 }
 
 .sectionToggle {
