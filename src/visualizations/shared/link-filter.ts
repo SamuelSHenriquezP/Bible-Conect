@@ -2,6 +2,11 @@ import { GENRES, type GenreId } from '../../core/bible/genres.ts';
 import type { VerseIndex } from '../../core/bible/verse-ref.ts';
 import { elementAt } from '../../core/lib/array.ts';
 import type { CrossReferenceIndex } from '../../cross-references/cross-reference-index.ts';
+import {
+  compileLensPredicate,
+  type ConnectionLensId,
+  type TimelineEraId,
+} from './connection-lenses.ts';
 
 /** Which links a visualization shows, set with optional, low-key controls. */
 export interface LinkFilter {
@@ -9,6 +14,10 @@ export interface LinkFilter {
   readonly minVotes: number;
   /** Genres whose links are hidden (a link is hidden if either end is in such a genre). */
   readonly hiddenGenres: ReadonlySet<GenreId>;
+  /** Optional thematic lens (messianic, christ, revelation, stories, etc.). */
+  readonly lens?: ConnectionLensId;
+  /** Optional biblical timeline era filter. */
+  readonly era?: TimelineEraId;
 }
 
 /** Vote thresholds offered by the filter controls. */
@@ -27,7 +36,12 @@ export function createLinkFilter(minVotes: number): LinkFilter {
 export const DEFAULT_LINK_FILTER: LinkFilter = createLinkFilter(4);
 
 export function isDefaultFilter(filter: LinkFilter, defaults: LinkFilter): boolean {
-  return filter.minVotes === defaults.minVotes && filter.hiddenGenres.size === 0;
+  return (
+    filter.minVotes === defaults.minVotes &&
+    filter.hiddenGenres.size === 0 &&
+    (filter.lens ?? 'all') === (defaults.lens ?? 'all') &&
+    (filter.era ?? 'all') === (defaults.era ?? 'all')
+  );
 }
 
 export type ThresholdDescription =
@@ -55,10 +69,18 @@ export function compileLinkFilter(
     hidden[genre.ordinal] = filter.hiddenGenres.has(genre.id) ? 1 : 0;
   }
   const { minVotes } = filter;
+  const lensPredicate = compileLensPredicate(filter.lens ?? 'all', filter.era ?? 'all');
+  if (lensPredicate === null) {
+    return (from, to, votes) =>
+      votes >= minVotes &&
+      elementAt(hidden, elementAt(verseGenres, from)) === 0 &&
+      elementAt(hidden, elementAt(verseGenres, to)) === 0;
+  }
   return (from, to, votes) =>
     votes >= minVotes &&
     elementAt(hidden, elementAt(verseGenres, from)) === 0 &&
-    elementAt(hidden, elementAt(verseGenres, to)) === 0;
+    elementAt(hidden, elementAt(verseGenres, to)) === 0 &&
+    lensPredicate(from, to);
 }
 
 /** IDs of the links that pass the filter, in dataset order. */

@@ -8,6 +8,10 @@ import {
   VOTE_THRESHOLDS,
   type LinkFilter,
 } from '../visualizations/shared/link-filter.ts';
+import {
+  isConnectionLensId,
+  isTimelineEraId,
+} from '../visualizations/shared/connection-lenses.ts';
 import { LOCALE_PARAM, localeFromParams } from '../i18n/locale-choice.ts';
 import type { LocaleId } from '../i18n/locale-id.ts';
 import { localePathSegment, splitLocalePath } from '../i18n/locale-path.ts';
@@ -20,6 +24,10 @@ const PASSAGE_PARAM = 'ref';
 const VOTES_PARAM = 'votes';
 /** Hidden genres, comma-separated, e.g. `hide=law,history`. */
 const HIDE_PARAM = 'hide';
+/** Thematic connection lens, e.g. `lens=messianic`. */
+const LENS_PARAM = 'lens';
+/** Biblical timeline era filter, e.g. `era=life-of-christ`. */
+const ERA_PARAM = 'era';
 
 /** A page of the explorer: which view it shows, and where. */
 export interface ViewRoute<Id extends string> {
@@ -47,12 +55,18 @@ function parseFilter(params: URLSearchParams): LinkFilter {
   const votes = params.get(VOTES_PARAM);
   const minVotes = votes === 'all' ? -Infinity : Number(votes);
   const hidden = new Set((params.get(HIDE_PARAM) ?? '').split(','));
+  const rawLens = params.get(LENS_PARAM);
+  const rawEra = params.get(ERA_PARAM);
   return {
     minVotes:
       votes !== null && VOTE_THRESHOLDS.includes(minVotes)
         ? minVotes
         : DEFAULT_LINK_FILTER.minVotes,
     hiddenGenres: new Set(GENRES.filter(({ id }) => hidden.has(id)).map(({ id }) => id)),
+    ...(rawLens !== null && isConnectionLensId(rawLens) && rawLens !== 'all'
+      ? { lens: rawLens }
+      : {}),
+    ...(rawEra !== null && isTimelineEraId(rawEra) && rawEra !== 'all' ? { era: rawEra } : {}),
   };
 }
 
@@ -165,6 +179,12 @@ export function explorerUrl(
   if (filter.hiddenGenres.size > 0) {
     const hidden = GENRES.filter(({ id }) => filter.hiddenGenres.has(id)).map(({ id }) => id);
     params.set(HIDE_PARAM, hidden.join(','));
+  }
+  if (filter.lens && filter.lens !== 'all') {
+    params.set(LENS_PARAM, filter.lens);
+  }
+  if (filter.era && filter.era !== 'all') {
+    params.set(ERA_PARAM, filter.era);
   }
   // Commas are fine in a query and far more readable than %2C.
   const query = params.toString().replaceAll('%2C', ',');

@@ -6,6 +6,12 @@ import {
   VOTE_THRESHOLDS,
   type LinkFilter,
 } from '../link-filter.ts';
+import {
+  CONNECTION_LENSES,
+  isConnectionLensId,
+  isTimelineEraId,
+  TIMELINE_ERAS,
+} from '../connection-lenses.ts';
 import styles from './controls.module.css';
 import { MenuButton } from './MenuButton.tsx';
 
@@ -63,6 +69,49 @@ export function FiltersMenu({
           ))}
         </select>
       </label>
+      <label className={styles.field}>
+        Tipo de conexión
+        <select
+          className={styles.select}
+          value={filter.lens ?? 'all'}
+          onChange={(event) => {
+            const val = event.target.value;
+            if (!isConnectionLensId(val)) return;
+            const { lens: _old, ...rest } = filter;
+            onChange(val === 'all' ? rest : { ...rest, lens: val });
+          }}
+        >
+          {CONNECTION_LENSES.map((lens) => (
+            <option key={lens.id} value={lens.id}>
+              {lens.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={styles.field}>
+        Línea de tiempo (época)
+        <select
+          className={styles.select}
+          value={filter.era ?? 'all'}
+          onChange={(event) => {
+            const val = event.target.value;
+            if (!isTimelineEraId(val)) return;
+            const { era: _old, ...rest } = filter;
+            onChange(val === 'all' ? rest : { ...rest, era: val });
+          }}
+        >
+          {TIMELINE_ERAS.map((era) => (
+            <option key={era.id} value={era.id}>
+              {era.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {filter.lens && filter.lens !== 'all' && (
+        <p className={styles.hint}>
+          {CONNECTION_LENSES.find((l) => l.id === filter.lens)?.description}
+        </p>
+      )}
       <p className={styles.hint}>
         {t('menu.filters.note')(
           n(shownLinks),

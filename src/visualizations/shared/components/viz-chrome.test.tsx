@@ -53,7 +53,7 @@ describe('FiltersMenu', () => {
   it('reports the threshold a reader picks', async () => {
     const onChange = renderMenu();
     await openMenu(/Filters/);
-    await userEvent.selectOptions(screen.getByRole('combobox'), '20');
+    await userEvent.selectOptions(screen.getByLabelText(/Community votes/i), '20');
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ minVotes: 20 }));
   });
 

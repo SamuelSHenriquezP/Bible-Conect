@@ -18,6 +18,12 @@ import {
 } from '../../visualizations/shared/viz-data.ts';
 import type { OriginalWordsDataset } from '../../words/load-original-words.ts';
 import { VOTE_THRESHOLDS } from '../../visualizations/shared/link-filter.ts';
+import {
+  CONNECTION_LENSES,
+  TIMELINE_ERAS,
+  type ConnectionLensId,
+  type TimelineEraId,
+} from '../../visualizations/shared/connection-lenses.ts';
 import { Explorer } from '../../app/Explorer.tsx';
 import { cacheDatasets } from '../../app/register-offline-cache.ts';
 import {
@@ -143,6 +149,8 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
     isMobileViewport() ? settings.mobileMinVotes : 4,
   );
   const [testamentFilter, setTestamentFilter] = useState<TestamentFilter>('all');
+  const [activeLens, setActiveLens] = useState<ConnectionLensId>('all');
+  const [activeEra, setActiveEra] = useState<TimelineEraId>('all');
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [originalWords, setOriginalWords] = useState<OriginalWordsDataset | null>(() =>
     originalWordsIfLoaded(),
@@ -230,6 +238,8 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
       nextVotes: number,
       nextTestament: TestamentFilter = testamentFilter,
       nextTranslation: TranslationId = translationId,
+      nextLens: ConnectionLensId = activeLens,
+      nextEra: TimelineEraId = activeEra,
     ) => {
       if (typeof window === 'undefined') {
         return;
@@ -254,6 +264,16 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
       } else {
         url.searchParams.delete('hide');
       }
+      if (nextLens !== 'all') {
+        url.searchParams.set('lens', nextLens);
+      } else {
+        url.searchParams.delete('lens');
+      }
+      if (nextEra !== 'all') {
+        url.searchParams.set('era', nextEra);
+      } else {
+        url.searchParams.delete('era');
+      }
       const base = import.meta.env.BASE_URL;
       const { locale } = splitLocalePath(url.pathname, base);
       const localeBase = locale === null ? base : `${base}${locale}/`;
@@ -264,7 +284,7 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
         window.dispatchEvent(new PopStateEvent('popstate'));
       }
     },
-    [core.versification, testamentFilter, translationId],
+    [core.versification, testamentFilter, translationId, activeLens, activeEra],
   );
 
   // On first mount on mobile, ensure Threads or high-relevance Arcs + active translation are synced.
@@ -578,17 +598,21 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
                 <button
                   type="button"
                   className={styles.filterHelpBtn}
-                  data-active={testamentFilter !== 'all'}
+                  data-active={testamentFilter !== 'all' || activeLens !== 'all' || activeEra !== 'all'}
                   onClick={() => {
                     setFilterSheetOpen(true);
                   }}
                   aria-label="Abrir ayuda y filtros de conexiones"
                 >
-                  {testamentFilter === 'all'
-                    ? `Filtros · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`
-                    : testamentFilter === 'ot'
-                      ? `Solo AT · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`
-                      : `Solo NT · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`}
+                  {activeLens !== 'all'
+                    ? `${CONNECTION_LENSES.find((l) => l.id === activeLens)?.shortLabel ?? 'Lente'} · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`
+                    : activeEra !== 'all'
+                      ? `Época · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`
+                      : testamentFilter === 'all'
+                        ? `Filtros · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`
+                        : testamentFilter === 'ot'
+                          ? `Solo AT · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`
+                          : `Solo NT · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`}
                 </button>
               </>
             )}
@@ -1162,6 +1186,81 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
               </button>
             ))}
           </div>
+        </div>
+
+        <div className={styles.settingGroup}>
+          <span className={styles.settingLabel}>Tipo de conexión (Lentes temáticos)</span>
+          <div className={styles.filterGrid}>
+            {CONNECTION_LENSES.map((lens) => (
+              <button
+                key={lens.id}
+                type="button"
+                className={styles.segBtn}
+                data-active={activeLens === lens.id}
+                title={lens.description}
+                onClick={() => {
+                  setActiveLens(lens.id);
+                  syncUrl(
+                    passage,
+                    section,
+                    connectionsMode,
+                    minVotes,
+                    testamentFilter,
+                    translationId,
+                    lens.id,
+                    activeEra,
+                  );
+                }}
+              >
+                {lens.shortLabel}
+              </button>
+            ))}
+          </div>
+          {activeLens !== 'all' && (
+            <p className={styles.settingHint} style={{ marginTop: 8 }}>
+              {CONNECTION_LENSES.find((l) => l.id === activeLens)?.description}
+            </p>
+          )}
+        </div>
+
+        <div className={styles.settingGroup}>
+          <span className={styles.settingLabel}>Línea de tiempo bíblica (Épocas)</span>
+          <div className={styles.filterGrid}>
+            {TIMELINE_ERAS.map((era) => (
+              <button
+                key={era.id}
+                type="button"
+                className={styles.segBtn}
+                data-active={activeEra === era.id}
+                title={era.span}
+                onClick={() => {
+                  setActiveEra(era.id);
+                  const targetPassage =
+                    era.id !== 'all'
+                      ? (parsePassageOsisId(era.startRef, core.versification) ?? passage)
+                      : passage;
+                  if (era.id !== 'all') {
+                    setPassage(targetPassage);
+                  }
+                  syncUrl(
+                    targetPassage,
+                    section,
+                    connectionsMode,
+                    minVotes,
+                    testamentFilter,
+                    translationId,
+                    activeLens,
+                    era.id,
+                  );
+                }}
+              >
+                {era.label}
+              </button>
+            ))}
+          </div>
+          <p className={styles.settingHint} style={{ marginTop: 8 }}>
+            Toca una época para filtrar las conexiones de esa etapa histórica y situarte en su pasaje de inicio.
+          </p>
         </div>
 
         <div className={styles.settingGroup} style={{ borderBottom: 0 }}>
