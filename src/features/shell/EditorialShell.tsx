@@ -47,6 +47,7 @@ import {
 import { NotesView } from '../notes/NotesView.tsx';
 import { OriginalView } from '../original/OriginalView.tsx';
 import { BottomSheet } from './BottomSheet.tsx';
+import { subscribeExplorerState, subscribeOpenOriginal } from './navigationBus.ts';
 import { PassagePicker } from './PassagePicker.tsx';
 import {
   pushRecentPassage,
@@ -161,6 +162,21 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
     });
   }, []);
 
+  // Keep EditorialShell header, active passage, and translation 100% synced with Explorer clicks.
+  useEffect(() => {
+    return subscribeExplorerState(({ passage: nextPassage, translation: nextTranslation }) => {
+      if (nextPassage !== null) {
+        setPassage((prev) =>
+          toPassageOsisId(prev, core.versification) ===
+          toPassageOsisId(nextPassage, core.versification)
+            ? prev
+            : nextPassage,
+        );
+      }
+      setTranslationId((prev) => (prev === nextTranslation ? prev : nextTranslation));
+    });
+  }, [core.versification]);
+
   useEffect(() => {
     if (section !== 'ajustes') {
       return;
@@ -274,6 +290,16 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
       window.removeEventListener('popstate', onPopState);
     };
   }, [core.versification]);
+
+  // Direct jump from PassagePanel ("Leer en Hebreo/Griego →") straight to Original on that exact verse.
+  useEffect(() => {
+    return subscribeOpenOriginal((targetPassage) => {
+      setPassage(targetPassage);
+      setHeaderHidden(false);
+      setSection('original');
+      syncUrl(targetPassage, 'original', connectionsMode, minVotes);
+    });
+  }, [connectionsMode, minVotes, syncUrl]);
 
   const handleSelectTranslation = (nextId: TranslationId) => {
     if (nextId === translationId) {

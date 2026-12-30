@@ -86,7 +86,9 @@ afterEach(() => {
 });
 
 function renderSection(verse = GEN_1_1) {
-  return render(<OriginalWordsSection verse={verse} data={data} onSelect={vi.fn()} />);
+  return render(
+    <OriginalWordsSection verse={verse} data={data} onSelect={vi.fn()} defaultOpen />,
+  );
 }
 
 describe('OriginalWordsSection', () => {
@@ -153,7 +155,7 @@ describe('OriginalWordsSection', () => {
 
   it('follows a verse when it is chosen', async () => {
     const onSelect = vi.fn();
-    render(<OriginalWordsSection verse={ACTS_5_14} data={data} onSelect={onSelect} />);
+    render(<OriginalWordsSection verse={ACTS_5_14} data={data} onSelect={onSelect} defaultOpen />);
     await userEvent.click(await screen.findByRole('button', { name: /plēthos/ }));
     await userEvent.click(screen.getByText(/Luke 5:6/).closest('button') as HTMLElement);
     expect(onSelect).toHaveBeenCalledWith({ kind: 'verse', verse: LUKE_5_6 });

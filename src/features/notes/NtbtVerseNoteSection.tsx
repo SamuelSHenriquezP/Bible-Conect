@@ -159,7 +159,7 @@ export function NtbtVerseNoteSection({
       icon={ReadingIcon}
       title="Nota de estudio (NTBT)"
       description="Comentario exegético y contexto de la edición de estudio NTBT."
-      defaultOpen
+      defaultOpen={false}
     >
       <NtbtNoteBody
         bookNotes={bookNotes}

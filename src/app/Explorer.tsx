@@ -36,6 +36,7 @@ import { setActiveLocale, useLocalePreference, usePreferredLocale } from '../i18
 import { getLocale } from '../i18n/registry.ts';
 import { localeManifestFileName } from '../i18n/locale-path.ts';
 import { useLocalization } from '../i18n/use-locale.tsx';
+import { notifyExplorerState } from '../features/shell/navigationBus.ts';
 import { VIEWS, type View } from './views.ts';
 
 const [HOME] = VIEWS;
@@ -87,6 +88,10 @@ export function Explorer({ core }: { readonly core: VizCore }) {
   const locationRef = useRef(location);
   useEffect(() => {
     locationRef.current = location;
+    notifyExplorerState({
+      passage: location.passage,
+      translation: location.translation,
+    });
   }, [location]);
   // The last text asked for, so that a slow first choice cannot overrule a quick second one.
   const requestedTranslation = useRef(location.translation);

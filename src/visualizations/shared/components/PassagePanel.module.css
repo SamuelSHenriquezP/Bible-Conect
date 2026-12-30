@@ -175,7 +175,27 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
+}
+
+.originalJumpBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 2rem;
+  padding: 0 12px;
+  border: 1px solid var(--color-accent, #9e4f3a);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-accent, #9e4f3a);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.originalJumpBtn:hover {
+  background: rgba(158, 79, 58, 0.08);
 }
 
 /* Translations the app cannot include, on another site. A block of their own under the app's own

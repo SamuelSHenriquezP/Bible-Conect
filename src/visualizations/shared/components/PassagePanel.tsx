@@ -51,8 +51,16 @@ import type { VizData } from '../viz-data.ts';
 import { buildVerseShareRequest } from '../verse-share.ts';
 import { openVerseShare } from './VerseShareDialog.tsx';
 import { useLocalization, type Localization } from '../../../i18n/use-locale.tsx';
+import { StudyThread } from '../../../features/companion/StudyThread.tsx';
 import { requestExplainConnection } from '../../../features/explain/explainBus.ts';
 import { NtbtVerseNoteSection } from '../../../features/notes/NtbtVerseNoteSection.tsx';
+import { requestOpenOriginal } from '../../../features/shell/navigationBus.ts';
+import {
+  extractVerseContextWindow,
+  formatContextWindowForPrompt,
+} from '../../../services/ai/contextWindow.ts';
+import { saveBookmark } from '../../../services/storage/db.ts';
+import type { StudyMessage } from '../../../services/storage/types.ts';
 import styles from './PassagePanel.module.css';
 
 interface PassagePanelProps {
@@ -349,16 +357,25 @@ export function PassagePanel({
         : (lastPreviewVerse ?? defaultChapterVerse);
 
   const elsewhere = externalTranslationsFor(translation.manifest.language);
+  const originalLanguageLabel = book.testament === 'OT' ? 'Hebreo' : 'Griego';
   // Where the passage can be opened: elsewhere in the app, then on other sites.
-  const actionRow =
-    actions || elsewhere.length > 0 ? (
-      <div className={styles.actions}>
-        {actions}
-        {elsewhere.length > 0 && (
-          <ReadElsewhere passage={passage} versification={versification} translations={elsewhere} />
-        )}
-      </div>
-    ) : null;
+  const actionRow = (
+    <div className={styles.actions}>
+      <button
+        type="button"
+        className={styles.originalJumpBtn}
+        onClick={() => {
+          requestOpenOriginal(passage);
+        }}
+      >
+        Leer en {originalLanguageLabel} →
+      </button>
+      {actions}
+      {elsewhere.length > 0 && (
+        <ReadElsewhere passage={passage} versification={versification} translations={elsewhere} />
+      )}
+    </div>
+  );
 
   return (
     <div className={styles.panel}>
@@ -564,8 +581,114 @@ export function PassagePanel({
         {passage.kind === 'verse' && (
           <OriginalWordsSection verse={passage.verse} data={data} onSelect={onSelect} />
         )}
+        <AskPassageSection
+          passage={passage}
+          data={data}
+          connections={connections}
+        />
       </div>
     </div>
+  );
+}
+
+/**
+ * Collapsible AI study companion anchored to the current passage AND its visible list of
+ * connections, so the reader can ask questions directly about the list without leaving the panel.
+ */
+function AskPassageSection({
+  passage,
+  data,
+  connections,
+}: {
+  readonly passage: Passage;
+  readonly data: VizData;
+  readonly connections: {
+    readonly outgoing: readonly Connection[];
+    readonly incoming: readonly Connection[];
+  };
+}) {
+  const { books } = useLocalization();
+  const { versification, translation } = data;
+  const [messages, setMessages] = useState<readonly StudyMessage[]>([]);
+  const [savedInNotes, setSavedInNotes] = useState(false);
+
+  const range = passageRange(passage, versification);
+  const reference = formatPassage(passage, versification, books);
+
+  const anchorContext = useMemo(() => {
+    const primaryText =
+      passage.kind === 'verse'
+        ? `${reference} (${translation.manifest.abbreviation}): "${translation.verseText(passage.verse)}"`
+        : `${reference} (${translation.manifest.abbreviation}, capítulo completo; primer versículo: "${translation.verseText(range.start)}")`;
+
+    const sampleLinks = [...connections.outgoing.slice(0, 8), ...connections.incoming.slice(0, 4)]
+      .map((conn) => {
+        const targetRef = formatVerseIndexRange(
+          versification,
+          books,
+          conn.otherStart,
+          conn.otherEnd,
+        );
+        const dirLabel = conn.direction === 'outgoing' ? 'Remite a' : 'Citado en';
+        const srcRef =
+          passage.kind === 'chapter'
+            ? ` (desde v. ${String(versification.refAt(conn.here).verse)})`
+            : '';
+        return `- ${dirLabel} ${targetRef}${srcRef}: "${translation.verseText(conn.otherStart)}"`;
+      })
+      .join('\n');
+
+    return [
+      `Pasaje principal: ${primaryText}`,
+      `Total de conexiones visibles: ${String(connections.outgoing.length)} salientes, ${String(connections.incoming.length)} entrantes.`,
+      sampleLinks ? `Principales conexiones en la lista:\n${sampleLinks}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+  }, [passage, reference, translation, range.start, connections, versification, books]);
+
+  const handleSave = () => {
+    const now = new Date().toISOString();
+    const refOsis = toPassageOsisId(passage, versification);
+    void saveBookmark({
+      id: `passage:${refOsis}`,
+      kind: 'connection',
+      title: `Estudio de ${reference}`,
+      ref: refOsis,
+      summary:
+        passage.kind === 'verse'
+          ? translation.verseText(passage.verse)
+          : `${reference} (${String(connections.outgoing.length + connections.incoming.length)} conexiones)`,
+      note: '',
+      thread: messages,
+      createdAt: now,
+      updatedAt: now,
+    }).then(() => {
+      setSavedInNotes(true);
+    });
+  };
+
+  return (
+    <PanelSection
+      id="ask-passage"
+      icon={ReadingIcon}
+      title="Preguntar a esta lista"
+      description="Consulta con IA sobre el pasaje y sus conexiones"
+      defaultOpen={false}
+    >
+      <StudyThread
+        anchorContext={anchorContext}
+        buildNeighborContext={() =>
+          formatContextWindowForPrompt(
+            extractVerseContextWindow(range.start, versification, translation, 2),
+          )
+        }
+        messages={messages}
+        onMessagesChange={setMessages}
+        onSaveToNotes={handleSave}
+        savedInNotes={savedInNotes}
+      />
+    </PanelSection>
   );
 }
 
@@ -596,6 +719,7 @@ function ChapterVerses({
       description={t('panel.verses.note')}
       count={verses.length}
       countLabel={t('panel.versesCounted')}
+      defaultOpen={false}
     >
       {verses.map((verse, offset) => (
         <button
@@ -744,6 +868,7 @@ function ConnectionSection({
       description={description}
       count={connections.length}
       countLabel={countLabel}
+      defaultOpen={false}
     >
       {connections.length === 0 && <p className={styles.muted}>{t('panel.none')}</p>}
       {groupByBook(visible, versification).map((group) => (

@@ -8,6 +8,7 @@ import { originalWordsIfLoaded, originalWordsLoader, resetOriginalWords } from '
 import { useLocalization } from '../../../i18n/use-locale.tsx';
 import { PanelSection } from './PanelSection.tsx';
 import type { VizData } from '../viz-data.ts';
+import { requestOpenOriginal } from '../../../features/shell/navigationBus.ts';
 import styles from './PassagePanel.module.css';
 
 /** How many of a verse's words to list before the rest are a click away. */
@@ -56,10 +57,12 @@ export function OriginalWordsSection({
   verse,
   data,
   onSelect,
+  defaultOpen = false,
 }: {
   readonly verse: VerseIndex;
   readonly data: VizData;
   readonly onSelect: (passage: Passage) => void;
+  readonly defaultOpen?: boolean;
 }) {
   const { t, books, n } = useLocalization();
   const words = useOriginalWords();
@@ -87,7 +90,19 @@ export function OriginalWordsSection({
         description={t('words.note')}
         count={inVerse.length}
         countLabel={t('words.counted')}
+        defaultOpen={defaultOpen}
       >
+        <div className={styles.actions} style={{ marginBottom: 8 }}>
+          <button
+            type="button"
+            className={styles.originalJumpBtn}
+            onClick={() => {
+              requestOpenOriginal(versePassage(verse));
+            }}
+          >
+            Abrir estudio completo en {language} →
+          </button>
+        </div>
         {visible.map((word) => {
           const open = openWord === word.index;
           return (
