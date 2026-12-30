@@ -137,6 +137,28 @@
   overflow: visible;
 }
 
+/* On small phones, keep the pinned comparison bar ultra-compact (single-line strip) so Scripture
+   always keeps maximum vertical room; tapping it expands the full verse on demand. */
+@media (max-width: 640px), (max-height: 700px) {
+  .pinnedCompare {
+    padding: 6px var(--space-3);
+  }
+
+  .pinnedCompareHeader {
+    margin-bottom: 2px;
+  }
+
+  .pinnedCompareRef {
+    font-size: 0.74rem;
+  }
+
+  .pinnedCompareText {
+    font-size: 0.85rem;
+    line-height: 1.4;
+    -webkit-line-clamp: 1;
+  }
+}
+
 .scroll {
   display: grid;
   gap: var(--space-4);

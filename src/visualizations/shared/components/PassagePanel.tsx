@@ -476,7 +476,9 @@ export function PassagePanel({
         key={passageKey}
         className={styles.scroll}
         onScroll={(event) => {
-          const nextScrolled = event.currentTarget.scrollTop > 56;
+          const threshold =
+            typeof window !== 'undefined' && window.innerWidth <= 640 ? 110 : 56;
+          const nextScrolled = event.currentTarget.scrollTop > threshold;
           if (nextScrolled !== scrolledDown) {
             setScrolledDown(nextScrolled);
           }
