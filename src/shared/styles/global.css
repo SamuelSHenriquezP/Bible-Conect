@@ -42,8 +42,8 @@
   --radius: 0.625rem;
   --radius-sheet: 1.125rem;
   --content-width: 72rem;
-  --header-height: 50px;
-  --bottom-nav-height: 56px;
+  --header-height: 44px;
+  --bottom-nav-height: 52px;
 
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 180ms;

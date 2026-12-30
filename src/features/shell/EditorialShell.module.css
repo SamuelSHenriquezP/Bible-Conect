@@ -18,9 +18,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   min-height: calc(var(--header-height) + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) 16px 0;
+  padding: env(safe-area-inset-top, 0px) 12px 0;
   background: var(--color-background);
   border-bottom: 1px solid var(--color-border);
   transition: transform var(--duration-normal) var(--ease-editorial);
@@ -33,13 +33,14 @@
 .passageBtn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 8px 0 4px;
+  gap: 4px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 4px;
   background: transparent;
   border: 0;
   font-family: var(--font-serif);
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   font-weight: 500;
   color: var(--color-text);
   cursor: pointer;
@@ -60,15 +61,16 @@
 .topRightActions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .themeToggleBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 36px;
+  min-height: 36px;
   padding: 0;
   background: transparent;
   border: 0;
@@ -85,13 +87,13 @@
 .jumpBtn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 12px;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 10px;
   background: transparent;
   border: 1px solid var(--color-border);
   border-radius: 999px;
-  font-size: 0.8125rem;
+  font-size: 0.78rem;
   font-weight: 500;
   color: var(--color-accent);
   cursor: pointer;
@@ -147,14 +149,14 @@
   display: none;
 }
 
-/* Mobile in-flow Conexiones bar: slim hairline strip with zero overlap over verses or sheets */
+/* Mobile in-flow Conexiones bar: ultra-slim hairline strip with zero overlap */
 .mobileFilterDock {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 3px 14px;
+  gap: 8px;
+  padding: 3px 10px;
   background: var(--color-background);
   border-bottom: 1px solid var(--color-border);
 }
@@ -168,12 +170,12 @@
 }
 
 .modeBtn {
-  min-height: 36px;
-  padding: 0 12px;
+  min-height: 30px;
+  padding: 0 10px;
   background: transparent;
   border: 0;
   border-radius: 999px;
-  font-size: 0.8125rem;
+  font-size: 0.78rem;
   font-weight: 500;
   color: var(--color-text-muted);
   cursor: pointer;
@@ -187,9 +189,17 @@
 .sliderWrap {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/* On very narrow phones (< 400px), hide the inline slider so the bar stays single-row and clean;
+   the Filtros button right beside it exposes all presets and Testament filters in one tap. */
+@media (max-width: 400px) {
+  .sliderWrap {
+    display: none;
+  }
 }
 
 .sliderLabel {
@@ -210,12 +220,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
+  min-height: 32px;
   padding: 0 10px;
   background: transparent;
   border: 1px solid var(--color-border-strong);
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--color-text);
   cursor: pointer;

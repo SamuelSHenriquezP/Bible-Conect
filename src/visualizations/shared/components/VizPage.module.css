@@ -145,9 +145,9 @@
      expanded, it slides over the visualization, which stays as it is (no re-layout while it
      moves). The sheet is always its expanded height; collapsing slides most of it out of view. */
   .body {
-    /* Collapsed height; the visualization still showing above the expanded sheet. */
-    --sheet-peek: 42dvh;
-    --sheet-gap: 2.5rem;
+    /* Collapsed height; kept compact on short phones so the Bible text stays clearly visible above. */
+    --sheet-peek: clamp(170px, 34dvh, 280px);
+    --sheet-gap: 1.25rem;
     /* iOS's sheet spring, approximated. */
     --sheet-motion: 0.5s cubic-bezier(0.32, 0.72, 0, 1);
 

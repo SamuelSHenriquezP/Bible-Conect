@@ -488,7 +488,11 @@ export function EditorialShell({ core }: { readonly core: VizCore }) {
               }}
               aria-label="Abrir ayuda y filtros de conexiones"
             >
-              {testamentFilter === 'all' ? 'Filtros' : testamentFilter === 'ot' ? 'Solo AT' : 'Solo NT'}
+              {testamentFilter === 'all'
+                ? `Filtros · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`
+                : testamentFilter === 'ot'
+                  ? `Solo AT · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`
+                  : `Solo NT · ${minVotes === -Infinity ? 'Todas' : `≥${String(minVotes)}`}`}
             </button>
           </div>
 
