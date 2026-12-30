@@ -20,6 +20,23 @@ const TRANSLATIONS: Readonly<Record<TranslationId, TranslationManifest>> = {
     homepage: 'https://es.wikipedia.org/wiki/Reina-Valera#Reina-Valera_1909',
     access: 'bundled',
   },
+  ntbt: {
+    id: 'ntbt',
+    name: 'Nueva Traducción BibliaTodo (Estudio)',
+    abbreviation: 'NTBT',
+    language: 'es',
+    direction: 'ltr',
+    versification: 'kjv',
+    license: {
+      name: 'BibliaTodo Bible Society',
+      url: 'https://www.bibliatodo.org/es/ntbt/',
+    },
+    attribution:
+      'Scripture text and study notes: Nueva Traducción BibliaTodo (Estudio) (NTBT), ' +
+      'BibliaTodo Bible Society, https://www.bibliatodo.org/es/ntbt/.',
+    homepage: 'https://www.bibliatodo.org/es/ntbt/',
+    access: 'bundled',
+  },
   vbl: {
     id: 'vbl',
     name: 'Versión Biblia Libre',

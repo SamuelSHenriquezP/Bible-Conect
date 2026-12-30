@@ -7,6 +7,7 @@
 
 export const TRANSLATION_IDS = [
   'rv1909',
+  'ntbt',
   'vbl',
   'bsb',
   'kjv',

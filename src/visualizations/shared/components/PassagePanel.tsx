@@ -52,6 +52,7 @@ import { buildVerseShareRequest } from '../verse-share.ts';
 import { openVerseShare } from './VerseShareDialog.tsx';
 import { useLocalization, type Localization } from '../../../i18n/use-locale.tsx';
 import { requestExplainConnection } from '../../../features/explain/explainBus.ts';
+import { NtbtVerseNoteSection } from '../../../features/notes/NtbtVerseNoteSection.tsx';
 import styles from './PassagePanel.module.css';
 
 interface PassagePanelProps {
@@ -398,6 +399,9 @@ export function PassagePanel({
               )}
             </div>
             {actionRow}
+            {translation.manifest.id === 'ntbt' && (
+              <NtbtVerseNoteSection verseRef={versification.refAt(passage.verse)} />
+            )}
           </>
         ) : (
           <>

@@ -81,6 +81,9 @@ export const en = {
   'attribution.rv1909':
     'Scripture text: Reina-Valera 1909 (normalizada), RV1909, public domain. Conservative orthography ' +
     'normalization of obsolete 1909 accent marks without altering classical vocabulary or grammar.',
+  'attribution.ntbt':
+    'Scripture text and study notes: Nueva Traducción BibliaTodo (Estudio) (NTBT), ' +
+    'BibliaTodo Bible Society, https://www.bibliatodo.org/es/ntbt/.',
   'attribution.vbl':
     'Scripture text: Versión Biblia Libre (VBL), © 2018–2020 Jonathan Gallagher y Shelly ' +
     'Barrios de Avila, with Gustavo Sanabria and Rebekah Põldaas, ' +

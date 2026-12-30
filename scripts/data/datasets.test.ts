@@ -255,13 +255,17 @@ const PINS_READ: Readonly<Record<string, readonly string[]>> = {
   ],
 };
 
-/** Locally-sourced public-domain datasets not fetched from `data/sources.json`. */
-const LOCAL_ONLY_DATASETS: ReadonlySet<string> = new Set(['data/translations/rv1909.json']);
+/** Locally-sourced datasets not fetched from `data/sources.json`. */
+const LOCAL_ONLY_DATASETS: ReadonlySet<string> = new Set([
+  'data/translations/rv1909.json',
+  'data/translations/ntbt.json',
+]);
 
 describe('DATASET_BUILDERS', () => {
   it('has one builder per dataset the app loads', () => {
     expect(DATASET_BUILDERS.map((builder) => builder.outputPath)).toEqual([
       'data/translations/rv1909.json',
+      'data/translations/ntbt.json',
       'data/translations/bsb.json',
       'data/translations/kjv.json',
       'data/translations/blivre.json',

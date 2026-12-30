@@ -94,6 +94,9 @@ export const uk: LocaleMessages = {
   'attribution.rv1909':
     'Біблійний текст: Reina-Valera 1909 (normalizada), RV1909, суспільне надбання. Консервативна ' +
     'орфографічна нормалізація застарілих наголосів без зміни класичної лексики чи граматики.',
+  'attribution.ntbt':
+    'Біблійний текст і примітки для вивчення: Nueva Traducción BibliaTodo (Estudio) (NTBT), ' +
+    'BibliaTodo Bible Society, https://www.bibliatodo.org/es/ntbt/.',
   'attribution.vbl':
     'Біблійний текст: Versión Biblia Libre (VBL), © 2018–2020 Jonathan Gallagher і Shelly ' +
     'Barrios de Avila, за участю Gustavo Sanabria і Rebekah Põldaas, ' +

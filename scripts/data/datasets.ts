@@ -6,6 +6,7 @@ import type {
   TranslationTextFile,
 } from '../../src/core/datasets/formats.ts';
 import { prepareRv1909 } from '../prepare-rv1909.ts';
+import { prepareNtbt, resolveNtbtInputPath } from '../prepare-ntbt.ts';
 import type {
   CrossReferenceSourceId,
   TranslationId,
@@ -94,6 +95,15 @@ const TRANSLATION_BUILDERS: Readonly<Record<TranslationId, DatasetBuilder>> = {
         );
       }
       return JSON.parse(readFileSync(target, 'utf8')) as TranslationTextFile;
+    },
+  },
+  ntbt: {
+    outputPath: translationDatasetPath('ntbt'),
+    build: async () => {
+      const target = resolve(process.cwd(), 'public', translationDatasetPath('ntbt'));
+      const notesDir = resolve(process.cwd(), 'public', 'data', 'notes', 'ntbt');
+      const inputPath = resolveNtbtInputPath();
+      return prepareNtbt(inputPath, target, notesDir);
     },
   },
   bsb: {

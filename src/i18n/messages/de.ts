@@ -71,6 +71,9 @@ export const de: LocaleMessages = {
   'attribution.rv1909':
     'Bibeltext: Reina-Valera 1909 (normalizada), RV1909, gemeinfrei. Konservative orthografische ' +
     'Normalisierung veralteter Akzente ohne Änderung von Wortschatz oder Grammatik.',
+  'attribution.ntbt':
+    'Bibeltext und Studienhinweise: Nueva Traducción BibliaTodo (Estudio) (NTBT), ' +
+    'BibliaTodo Bible Society, https://www.bibliatodo.org/es/ntbt/.',
   'attribution.vbl':
     'Bibeltext: Versión Biblia Libre (VBL), © 2018–2020 Jonathan Gallagher und Shelly Barrios ' +
     'de Avila, mit Gustavo Sanabria und Rebekah Põldaas, ' +

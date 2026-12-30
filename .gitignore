@@ -3,6 +3,7 @@ node_modules/
 
 # Build output
 data-local/
+NTBT.json
 dist/
 coverage/
 *.tsbuildinfo

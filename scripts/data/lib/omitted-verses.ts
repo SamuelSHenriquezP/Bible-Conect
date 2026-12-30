@@ -68,6 +68,7 @@ export const CRITICAL_TEXT_OMISSIONS: ReadonlySet<string> = new Set([
 const NO_OMISSIONS: ReadonlySet<string> = new Set();
 const OMISSIONS_ALLOWED: Readonly<Record<TranslationId, ReadonlySet<string>>> = {
   rv1909: NO_OMISSIONS,
+  ntbt: NO_OMISSIONS,
   bsb: CRITICAL_TEXT_OMISSIONS,
   vbl: CRITICAL_TEXT_OMISSIONS,
   kjv: NO_OMISSIONS,

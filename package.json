@@ -29,6 +29,7 @@
     "check": "npm run typecheck && npm run typecoverage && npm run lint && npm run format:check && npm run test:coverage",
     "data": "npm run data:fetch && npm run data:build",
     "data:rv1909": "node scripts/prepare-rv1909.ts",
+    "data:ntbt": "node scripts/prepare-ntbt.ts",
     "data:fetch": "node scripts/data/fetch.ts",
     "data:build": "node scripts/data/build.ts",
     "locale:new": "node scripts/locale/new.ts"
@@ -37,7 +38,8 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-icons": "^5.7.0",
-    "three": "^0.186.1"
+    "three": "^0.186.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

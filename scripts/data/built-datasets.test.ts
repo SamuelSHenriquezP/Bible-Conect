@@ -116,6 +116,12 @@ describe('the built translation datasets', () => {
         expect(dataset.provenance.sha256, 'rv1909 provenance digest').toBe(rawDigest);
         return;
       }
+      if (id === 'ntbt') {
+        // Local committed compressed source (data/raw/ntbt.json.gz).
+        const rawDigest = sha256Hex(readFileSync('data/raw/ntbt.json.gz'));
+        expect(dataset.provenance.sha256, 'ntbt provenance digest').toBe(rawDigest);
+        return;
+      }
       const pin = findSource(await readSources(), id);
       expect(dataset.provenance.sha256, 'provenance digest').toBe(pin.sha256);
       expect(dataset.provenance.url, 'provenance url').toBe(pin.url);

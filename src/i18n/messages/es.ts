@@ -67,6 +67,9 @@ export const es: LocaleMessages = {
   'attribution.rv1909':
     'Texto bíblico: Reina-Valera 1909 (normalizada), RV1909, dominio público. Normalización ortográfica ' +
     'conservadora de tildes arcaicas sin alterar vocabulario ni gramática clásica.',
+  'attribution.ntbt':
+    'Texto bíblico y notas de estudio: Nueva Traducción BibliaTodo (Estudio) (NTBT), ' +
+    'BibliaTodo Bible Society, https://www.bibliatodo.org/es/ntbt/.',
   'attribution.vbl':
     'Texto bíblico: Versión Biblia Libre (VBL), © 2018–2020 Jonathan Gallagher y Shelly ' +
     'Barrios de Avila, con Gustavo Sanabria y Rebekah Põldaas, ' +

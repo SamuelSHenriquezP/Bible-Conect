@@ -51,6 +51,17 @@
       "verses": 31102
     }
   },
+  "data/translations/ntbt.json": {
+    "sha256": "64421759943d90fc76af4b03d702ebc3697ca7639af29125a8c4aa5e9aeb4ddf",
+    "bytes": 3970860,
+    "shape": {
+      "characters": 3759887,
+      "digits": 6,
+      "empty": 0,
+      "supplied": 32,
+      "verses": 31102
+    }
+  },
   "data/translations/riveduta1927.json": {
     "sha256": "7566e1c0f8bb56e898e214ae2e4874c68ede83bb68e33732cff95d69ff36c4e3",
     "bytes": 4247719,
@@ -63,8 +74,8 @@
     }
   },
   "data/translations/rv1909.json": {
-    "sha256": "435d44923e3b265517ac1b0a1fb901648d654fa1c92c57e750ae5710927086ac",
-    "bytes": 3978920,
+    "sha256": "6017465bf8112d0f9a7746161f529282ee518c356f1d29d7fcdaa4c6f6488087",
+    "bytes": 3978918,
     "shape": {
       "characters": 3780773,
       "digits": 0,

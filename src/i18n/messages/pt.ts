@@ -68,6 +68,9 @@ export const pt: LocaleMessages = {
   'attribution.rv1909':
     'Texto bíblico: Reina-Valera 1909 (normalizada), RV1909, domínio público. Normalização ortográfica ' +
     'conservadora de acentos antigos sem alterar o vocabulário ou a gramática clássica.',
+  'attribution.ntbt':
+    'Texto bíblico e notas de estudo: Nueva Traducción BibliaTodo (Estudio) (NTBT), ' +
+    'BibliaTodo Bible Society, https://www.bibliatodo.org/es/ntbt/.',
   'attribution.vbl':
     'Texto bíblico: Versión Biblia Libre (VBL), © 2018–2020 Jonathan Gallagher y Shelly Barrios ' +
     'de Avila, com Gustavo Sanabria e Rebekah Põldaas, ' +

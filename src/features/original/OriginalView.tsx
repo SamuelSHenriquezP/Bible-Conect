@@ -10,6 +10,7 @@ import { adaptReference } from '../../services/versification.ts';
 import type { Translation } from '../../translations/translation.ts';
 import type { OriginalWordsDataset } from '../../words/load-original-words.ts';
 import { StudyThread } from '../companion/StudyThread.tsx';
+import { NtbtVerseNoteSection } from '../notes/NtbtVerseNoteSection.tsx';
 import { BottomSheet } from '../shell/BottomSheet.tsx';
 import {
   defaultOriginalProvider,
@@ -355,6 +356,10 @@ export function OriginalView({
             <p className={styles.errorText} role="alert">
               {analysisError}
             </p>
+          )}
+
+          {translation.manifest.id === 'ntbt' && (
+            <NtbtVerseNoteSection verseRef={primaryRef} variant="inline" />
           )}
         </section>
 
